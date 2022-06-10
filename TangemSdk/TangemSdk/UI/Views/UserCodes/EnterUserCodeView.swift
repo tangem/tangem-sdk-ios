@@ -50,7 +50,7 @@ struct EnterUserCodeView: View {
                 #warning("[REDACTED_TODO_COMMENT]")
                 if usingLocalAuthentication {
                     Toggle("Save access code", isOn: $saveAccessCodeWithBiometry)
-                    // Buggy toggle color
+                    // [REDACTED_TODO_COMMENT]
                     // Fix: https://github.com/tangem/tangem-app-ios/pull/156/files
                 }
                 
@@ -109,7 +109,7 @@ struct EnterUserCodeView: View {
         }
         
         accessCodeRepository.saveAccessCode(accessCode, for: cardId) { result in
-            if case let .success = result {
+            if case .success = result {
                 completion(.success(accessCode))
             }
         }

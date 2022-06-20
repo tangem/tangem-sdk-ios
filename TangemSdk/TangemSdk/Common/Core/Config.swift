@@ -67,9 +67,6 @@ public struct Config {
     
     #warning("[REDACTED_TODO_COMMENT]")
     public var localAuthenticationReason: String = "Touch ID / pin code is needed BECAUSE"
-    
-    #warning("[REDACTED_TODO_COMMENT]")
-    public var localAuthenticationBiometricsOnly: Bool = true
 }
 
 public enum CardIdDisplayFormat {

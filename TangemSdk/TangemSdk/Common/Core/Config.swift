@@ -63,7 +63,7 @@ public struct Config {
     public var defaultDerivationPaths: [EllipticCurve: [DerivationPath]] = [:]
     
     #warning("[REDACTED_TODO_COMMENT]")
-    public var saveAccessCodesLocally: Bool = true
+    public var saveAccessCodesLocally: Bool = false
     
     #warning("[REDACTED_TODO_COMMENT]")
     public var localAuthenticationReason: String = "Touch ID / pin code is needed BECAUSE"

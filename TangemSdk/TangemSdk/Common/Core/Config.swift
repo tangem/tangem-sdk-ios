@@ -64,6 +64,12 @@ public struct Config {
     
     #warning("[REDACTED_TODO_COMMENT]")
     public var saveAccessCodesLocally: Bool = true
+    
+    #warning("[REDACTED_TODO_COMMENT]")
+    public var localAuthenticationReason: String = "Touch ID / pin code is needed BECAUSE"
+    
+    #warning("[REDACTED_TODO_COMMENT]")
+    public var localAuthenticationBiometryOnly: Bool = true
 }
 
 public enum CardIdDisplayFormat {

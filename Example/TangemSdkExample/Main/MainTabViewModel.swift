@@ -52,13 +52,13 @@ class MainTabViewModel: ObservableObject {
     @AppStorage("usesNewUserCodeFlow") var usesNewUserCodeFlow: Bool = false
 
     private lazy var _tangemSdk: TangemSdk = {
-        let sdk = TangemSdk(supportHandler: supportHandler)
+        let sdk = TangemSdk(supportHandler: sdkHandler, analyticsHandler: sdkHandler)
         sdk.initializeJSONRPC(networkService: .init(session: .shared, additionalHeaders: [:]))
         return sdk
     }()
 
     private lazy var logger: DebugLogger = .init()
-    private let supportHandler = ExampleSupportHandler()
+    private let sdkHandler = ExampleTangemSdkHandler()
 
     var configuredSdk: TangemSdk {
         var config = Config()
@@ -101,7 +101,7 @@ class MainTabViewModel: ObservableObject {
     private var bag: Set<AnyCancellable> = []
 
     init() {
-        supportHandler.onMessage = { [weak self] message in
+        sdkHandler.onMessage = { [weak self] message in
             self?.logText += "\n\(message)"
         }
 

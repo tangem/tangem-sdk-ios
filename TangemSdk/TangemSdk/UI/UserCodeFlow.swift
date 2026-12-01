@@ -15,13 +15,59 @@ final class UserCodeFlow {
     var isSupportAvailable: Bool { supportHandler != nil }
 
     private let supportHandler: TangemSdkSupportHandler?
+    private let analyticsHandler: TangemSdkAnalyticsHandler?
 
-    nonisolated init(usesNewFlow: Bool, supportHandler: TangemSdkSupportHandler?) {
+    nonisolated init(
+        usesNewFlow: Bool,
+        supportHandler: TangemSdkSupportHandler?,
+        analyticsHandler: TangemSdkAnalyticsHandler?
+    ) {
         self.usesNewFlow = usesNewFlow
         self.supportHandler = supportHandler
+        self.analyticsHandler = analyticsHandler
     }
 
-    func openSupport(from screen: TangemSdkScreen) {
+    nonisolated func log(_ event: TangemSdkAnalyticsEvent) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { deliver(event) }
+        } else {
+            Task { @MainActor in self.deliver(event) }
+        }
+    }
+
+    nonisolated func logFailure(_ error: TangemSdkError) {
+        guard !error.isUserCancelled else { return }
+
+        log(.resetCodesFailed(errorCode: error.code))
+    }
+
+    func openSupport(from screen: TangemSdkIdentifier.Screen) {
+        deliver(.buttonTapped(.support, screen: screen))
         supportHandler?.openSupport(from: screen)
+    }
+
+    func deliver(_ event: TangemSdkAnalyticsEvent) {
+        guard usesNewFlow else { return }
+
+        analyticsHandler?.log(event)
+    }
+
+    func deliverTap<Value>(for result: Result<Value, TangemSdkError>, on screen: TangemSdkIdentifier.Screen) {
+        let button: TangemSdkIdentifier.Button?
+
+        switch result {
+        case .success:
+            button = .continue
+        case .failure(.userForgotTheCode):
+            button = .forgotCode
+        case .failure(.userCancelled):
+            button = .close
+        case .failure:
+            button = nil
+        }
+
+        if let button {
+            deliver(.buttonTapped(button, screen: screen))
+        }
     }
 }

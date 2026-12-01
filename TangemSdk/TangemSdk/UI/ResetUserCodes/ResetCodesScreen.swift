@@ -25,7 +25,7 @@ struct ResetCodesScreen: View {
     private var mainView: some View {
         switch viewModel.viewState {
         case .requestCode(let request):
-            let screen = ResetPinService.State.needCode.sdkScreen
+            let screen = TangemSdkIdentifier.Screen.resetCodesNewCode
 
             ChangeUserCodeView(
                 type: request.type,
@@ -33,12 +33,15 @@ struct ResetCodesScreen: View {
                 cardId: request.cardId ?? "",
                 placeholder: request.type.name,
                 confirmationPlaceholder: request.type.confirmCodeTitle,
-                completion: request.handle
+                completion: { result in
+                    userCodeFlow?.deliverTap(for: result, on: screen)
+                    request.handle(result)
+                }
             )
             .userCodeScreen(screen, flow: userCodeFlow)
 
         case .resetCodes(let request):
-            let screen = request.state.sdkScreen
+            let screen = request.state.screenIdentifier
 
             ResetUserCodesView(
                 title: request.type.resetCodeTitle,
@@ -46,7 +49,12 @@ struct ResetCodesScreen: View {
                 card: request.state.cardType,
                 messageTitle: request.state.messageTitle,
                 messageBody: request.state.messageBody,
-                completion: request.handle
+                completion: { result in
+                    if let screen {
+                        userCodeFlow?.deliverTap(for: result, on: screen)
+                    }
+                    request.handle(result)
+                }
             )
             .userCodeScreen(screen, flow: userCodeFlow)
 

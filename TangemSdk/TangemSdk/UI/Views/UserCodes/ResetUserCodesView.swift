@@ -18,8 +18,55 @@ struct ResetUserCodesView: View {
     let completion: CompletionResult<Bool>
 
     @EnvironmentObject var style: TangemSdkStyle
+    @Environment(\.userCodeFlow) private var userCodeFlow
 
     var body: some View {
+        if userCodeFlow?.usesNewFlow == true {
+            newDesignBody
+        } else {
+            legacyBody
+        }
+    }
+
+    private var newDesignBody: some View {
+        VStack(spacing: 0) {
+            FillingScrollView { size in
+                VStack(spacing: 0) {
+                    Spacer()
+
+                    cardsStack(size)
+
+                    Spacer()
+                        .frame(minHeight: 32, maxHeight: 96)
+
+                    Text(messageTitle)
+                        .font(.system(size: 28, weight: .bold))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !messageBody.isEmpty {
+                        Text(messageBody)
+                            .font(.system(size: 16))
+                            .foregroundColor(style.colors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 12)
+                    }
+
+                    Spacer()
+                }
+                .multilineTextAlignment(.center)
+            }
+
+            SdkButton(
+                title: "common_continue".localized,
+                colors: style.colors.buttonColors,
+                action: onContinue
+            )
+        }
+        .padding([.horizontal, .bottom])
+        .userCodeToolbar(onClose: onCancel)
+    }
+
+    private var legacyBody: some View {
         GeometryReader { geo in
             VStack(alignment: .center, spacing: 0) {
                 UserCodeHeaderView(

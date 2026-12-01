@@ -14,11 +14,26 @@ struct ResetCodesScreen: View {
     @Environment(\.userCodeFlow) private var userCodeFlow
 
     var body: some View {
-        mainView
-            .transition(AnyTransition
-                .identity
-                .combined(with: .opacity))
-            .environmentObject(style)
+        if userCodeFlow?.usesNewFlow == true {
+            NavigationStack {
+                mainView
+                    .userCodePage()
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        if let toolbar = toolbarState {
+                            UserCodeToolbarItems(supportScreen: toolbar.screen, onClose: toolbar.onClose)
+                        }
+                    }
+            }
+            .environment(\.hostsUserCodeToolbar, true)
+            .environmentObject(style.withUserCodeDesign())
+        } else {
+            mainView
+                .transition(AnyTransition
+                    .identity
+                    .combined(with: .opacity))
+                .environmentObject(style)
+        }
     }
 
     @ViewBuilder
@@ -58,9 +73,28 @@ struct ResetCodesScreen: View {
             )
             .userCodeScreen(screen, flow: userCodeFlow)
 
-        default:
+        case .empty:
             EmptyView()
         }
+    }
+
+    private var toolbarState: (screen: TangemSdkIdentifier.Screen, onClose: () -> Void)? {
+        switch viewModel.viewState {
+        case .requestCode(let request):
+            let screen = TangemSdkIdentifier.Screen.resetCodesNewCode
+            return (screen, { close(on: screen, request.handle) })
+        case .resetCodes(let request):
+            guard let screen = request.state.screenIdentifier else { return nil }
+            return (screen, { close(on: screen, request.handle) })
+        case .empty:
+            return nil
+        }
+    }
+
+    private func close<Value>(on screen: TangemSdkIdentifier.Screen, _ handle: (Result<Value, TangemSdkError>) -> Void) {
+        let result = Result<Value, TangemSdkError>.failure(.userCancelled)
+        userCodeFlow?.deliverTap(for: result, on: screen)
+        handle(result)
     }
 }
 

@@ -67,6 +67,8 @@ public struct Config {
     /// Localized reason for Touch ID. DO NOT leave it empty.
     public var biometricsLocalizedReason: String = "touch_id_localized_reason".localized
 
+    public var usesNewUserCodeFlow: Bool = false
+
     /// Development API toggle
     public static var useDevApi: Bool = false
 

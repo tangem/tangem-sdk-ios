@@ -13,3 +13,13 @@ public enum ResetCodesViewState {
     case requestCode(UserCodeRequest)
     case resetCodes(ResetCodesRequest)
 }
+
+extension ResetCodesViewState {
+    var userCodeFlow: UserCodeFlow? {
+        switch self {
+        case .empty: return nil
+        case .requestCode(let request): return request.userCodeFlow
+        case .resetCodes(let request): return request.userCodeFlow
+        }
+    }
+}

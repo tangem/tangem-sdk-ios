@@ -18,6 +18,7 @@ public final class TangemSdk {
     private let reader: CardReader
     private let viewDelegate: SessionViewDelegate
     private let viewDelegateFactory: ViewDelegateFactory
+    private let supportHandler: TangemSdkSupportHandler?
     private let terminalKeysService = TerminalKeysService()
     private var cardSession: CardSession?
     private var jsonConverter: JSONRPCConverter?
@@ -30,10 +31,12 @@ public final class TangemSdk {
     ///   If nil, its default implementation will be used
     ///   - config: Allows to change a number of parameters for communication with Tangem cards.
     ///   Do not change the default values unless you know what you are doing.
+    ///   - supportHandler: Opens support from the user code screens
     public init(
         cardReader: CardReader? = nil,
         viewDelegateFactory: ViewDelegateFactory? = nil,
-        config: Config = Config()
+        config: Config = Config(),
+        supportHandler: TangemSdkSupportHandler? = nil
     ) {
         let reader = cardReader ?? NFCReader()
         let viewDelegateFactory = viewDelegateFactory ?? DefaultViewDelegateFactory(style: config.style)
@@ -41,6 +44,7 @@ public final class TangemSdk {
         viewDelegate = viewDelegateFactory.makeSessionViewDelegate(reader: reader)
         self.viewDelegateFactory = viewDelegateFactory
         self.config = config
+        self.supportHandler = supportHandler
     }
 
     deinit {
@@ -863,7 +867,11 @@ extension TangemSdk {
         initialMessage: Message?,
         accessCode: String? = nil
     ) -> CardSession {
-        var env = SessionEnvironment(config: config, terminalKeysService: terminalKeysService)
+        var env = SessionEnvironment(
+            config: config,
+            terminalKeysService: terminalKeysService,
+            userCodeFlow: UserCodeFlow(usesNewFlow: config.usesNewUserCodeFlow, supportHandler: supportHandler)
+        )
 
         if let accessCode = accessCode {
             env.accessCode = .init(.accessCode, stringValue: accessCode)

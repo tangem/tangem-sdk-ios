@@ -228,7 +228,7 @@ public class SetUserCodeCommand: Command {
 
         let formattedCid = session.cardId.flatMap { CardIdFormatter(style: session.environment.config.cardIdDisplayFormat).string(from: $0) }
 
-        let request = UserCodeRequest(type: type, cardId: formattedCid) { result in
+        let request = UserCodeRequest(type: type, cardId: formattedCid, userCodeFlow: session.environment.userCodeFlow) { result in
             switch result {
             case .success(let code):
                 self.codes[type] = .stringValue(code)

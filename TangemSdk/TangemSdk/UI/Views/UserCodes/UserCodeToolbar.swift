@@ -21,7 +21,7 @@ private struct UserCodeToolbar: ViewModifier {
     @Environment(\.userCodeFlow) private var userCodeFlow
     @Environment(\.userCodeScreen) private var userCodeScreen
 
-    private var supportScreen: TangemSdkScreen? {
+    private var supportScreen: TangemSdkIdentifier.Screen? {
         guard let userCodeFlow, userCodeFlow.isSupportAvailable else { return nil }
 
         return userCodeScreen
@@ -70,7 +70,7 @@ private struct UserCodeToolbar: ViewModifier {
         }
     }
 
-    private func supportButton(screen: TangemSdkScreen) -> some View {
+    private func supportButton(screen: TangemSdkIdentifier.Screen) -> some View {
         Button("common_support".localized) {
             userCodeFlow?.openSupport(from: screen)
         }

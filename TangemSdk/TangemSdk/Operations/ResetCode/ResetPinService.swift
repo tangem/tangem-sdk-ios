@@ -268,7 +268,7 @@ extension ResetPinService {
             }
         }
 
-        var sdkScreen: TangemSdkScreen? {
+        var screenIdentifier: TangemSdkIdentifier.Screen? {
             switch self {
             case .needCode:
                 return .resetCodesNewCode

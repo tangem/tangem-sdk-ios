@@ -11,6 +11,7 @@ import SwiftUI
 struct ResetCodesScreen: View {
     @EnvironmentObject var viewModel: ResetCodesViewModel
     @EnvironmentObject var style: TangemSdkStyle
+    @Environment(\.userCodeFlow) private var userCodeFlow
 
     var body: some View {
         mainView
@@ -24,6 +25,8 @@ struct ResetCodesScreen: View {
     private var mainView: some View {
         switch viewModel.viewState {
         case .requestCode(let request):
+            let screen = ResetPinService.State.needCode.sdkScreen
+
             ChangeUserCodeView(
                 type: request.type,
                 title: request.type.enterNewCodeTitle,
@@ -32,8 +35,11 @@ struct ResetCodesScreen: View {
                 confirmationPlaceholder: request.type.confirmCodeTitle,
                 completion: request.handle
             )
+            .userCodeScreen(screen, flow: userCodeFlow)
 
         case .resetCodes(let request):
+            let screen = request.state.sdkScreen
+
             ResetUserCodesView(
                 title: request.type.resetCodeTitle,
                 cardId: request.cardId ?? "",
@@ -42,6 +48,7 @@ struct ResetCodesScreen: View {
                 messageBody: request.state.messageBody,
                 completion: request.handle
             )
+            .userCodeScreen(screen, flow: userCodeFlow)
 
         default:
             EmptyView()

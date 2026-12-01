@@ -14,6 +14,7 @@ public class ResetCodesController {
 
     private let resetService: ResetPinService
     private let viewDelegate: ResetCodesViewDelegate
+    private let userCodeFlow: UserCodeFlow
 
     private var bag = Set<AnyCancellable>()
     private var codeType: UserCodeType?
@@ -25,9 +26,10 @@ public class ResetCodesController {
         cardId.flatMap { CardIdFormatter(style: cardIdDisplayFormat).string(from: $0) }
     }
 
-    init(resetService: ResetPinService, viewDelegate: ResetCodesViewDelegate) {
+    init(resetService: ResetPinService, viewDelegate: ResetCodesViewDelegate, userCodeFlow: UserCodeFlow) {
         self.resetService = resetService
         self.viewDelegate = viewDelegate
+        self.userCodeFlow = userCodeFlow
         bind()
     }
 
@@ -41,7 +43,12 @@ public class ResetCodesController {
         self.completion = completion
         // The flow retries after recoverable errors (rejected code, failed scan),
         // so the prompt must stay invokable
-        let request = UserCodeRequest(type: codeType, cardId: formattedCardId, isOneShot: false) { [weak self] result in
+        let request = UserCodeRequest(
+            type: codeType,
+            cardId: formattedCardId,
+            userCodeFlow: userCodeFlow,
+            isOneShot: false
+        ) { [weak self] result in
             self?.handleCodeInput(result)
         }
         viewDelegate.setState(.requestCode(request))
@@ -66,7 +73,8 @@ public class ResetCodesController {
                         let request = ResetCodesRequest(
                             type: codeType,
                             state: newState,
-                            cardId: formattedCardId
+                            cardId: formattedCardId,
+                            userCodeFlow: userCodeFlow
                         ) { [weak self] result in
                             self?.handleContinue(result)
                         }

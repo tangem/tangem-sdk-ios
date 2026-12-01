@@ -16,17 +16,21 @@ public final class ResetCodesRequest {
     public let state: ResetPinService.State
     public let cardId: String?
 
+    let userCodeFlow: UserCodeFlow
+
     private let completion: CompletionResult<Bool>
 
     init(
         type: UserCodeType,
         state: ResetPinService.State,
         cardId: String?,
+        userCodeFlow: UserCodeFlow,
         completion: @escaping CompletionResult<Bool>
     ) {
         self.type = type
         self.state = state
         self.cardId = cardId
+        self.userCodeFlow = userCodeFlow
         self.completion = completion
     }
 

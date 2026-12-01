@@ -49,14 +49,16 @@ class MainTabViewModel: ObservableObject {
     @AppStorage("extendedBackup") private var extendedBackup: Bool = false
     @AppStorage("isDevelopmentMode") var isDevelopmentMode: Bool = false
     @AppStorage("accessCodeRequestPolicy") var accessCodeRequestPolicy: AccessCodeRequestPolicy = .default
+    @AppStorage("usesNewUserCodeFlow") var usesNewUserCodeFlow: Bool = false
 
     private lazy var _tangemSdk: TangemSdk = {
-        let sdk = TangemSdk()
+        let sdk = TangemSdk(supportHandler: supportHandler)
         sdk.initializeJSONRPC(networkService: .init(session: .shared, additionalHeaders: [:]))
         return sdk
     }()
 
     private lazy var logger: DebugLogger = .init()
+    private let supportHandler = ExampleSupportHandler()
 
     var configuredSdk: TangemSdk {
         var config = Config()
@@ -64,6 +66,7 @@ class MainTabViewModel: ObservableObject {
         config.handleErrors = handleErrors
         config.filter.allowedCardTypes = FirmwareVersion.FirmwareType.allCases
         config.accessCodeRequestPolicy = accessCodeRequestPolicy
+        config.usesNewUserCodeFlow = usesNewUserCodeFlow
 
         var loggers: [TangemSdkLogger] = [ConsoleLogger()]
 
@@ -98,6 +101,10 @@ class MainTabViewModel: ObservableObject {
     private var bag: Set<AnyCancellable> = []
 
     init() {
+        supportHandler.onMessage = { [weak self] message in
+            self?.logText += "\n\(message)"
+        }
+
         logger
             .logsPublisher
             .debounce(for: 1, scheduler: DispatchQueue.global())

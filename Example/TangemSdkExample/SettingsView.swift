@@ -16,6 +16,7 @@ struct SettingsView: View {
     @AppStorage("extendedBackup") private var extendedBackup: Bool = false
     @AppStorage("isDevelopmentMode") private var isDevelopmentMode: Bool = false
     @AppStorage("accessCodeRequestPolicy") private var accessCodeRequestPolicy: AccessCodeRequestPolicy = .default
+    @AppStorage("usesNewUserCodeFlow") private var usesNewUserCodeFlow: Bool = false
 
     var body: some View {
         VStack {
@@ -28,6 +29,8 @@ struct SettingsView: View {
             Toggle("Dev api", isOn: $useDevApi)
 
             Toggle("Dev mode", isOn: $isDevelopmentMode)
+
+            Toggle("New user code design", isOn: $usesNewUserCodeFlow)
 
             Text("Access code request policy")
                 .fontWeight(.bold)

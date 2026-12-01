@@ -46,6 +46,7 @@ struct MainScreen: View {
                     confirmationPlaceholder: request.type.confirmCodeTitle,
                     completion: request.handle
                 )
+                .environment(\.userCodeFlow, request.userCodeFlow)
                 .transition(.opacity.animation(.easeInOut))
 
             case .empty:
@@ -73,6 +74,7 @@ struct MainScreen: View {
                 showForgotButton: request.showForgotButton,
                 completion: request.handle
             )
+            .userCodeScreen(.enterUserCode, flow: request.userCodeFlow)
             .transition(.opacity.animation(.easeInOut))
         }
     }

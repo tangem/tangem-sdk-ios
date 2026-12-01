@@ -10,5 +10,5 @@ import Foundation
 
 @MainActor
 public protocol TangemSdkSupportHandler: AnyObject, Sendable {
-    func openSupport(from screen: TangemSdkScreen)
+    func openSupport(from screen: TangemSdkIdentifier.Screen)
 }

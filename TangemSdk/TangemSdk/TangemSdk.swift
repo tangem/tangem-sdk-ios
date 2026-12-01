@@ -19,6 +19,7 @@ public final class TangemSdk {
     private let viewDelegate: SessionViewDelegate
     private let viewDelegateFactory: ViewDelegateFactory
     private let supportHandler: TangemSdkSupportHandler?
+    private let analyticsHandler: TangemSdkAnalyticsHandler?
     private let terminalKeysService = TerminalKeysService()
     private var cardSession: CardSession?
     private var jsonConverter: JSONRPCConverter?
@@ -32,11 +33,13 @@ public final class TangemSdk {
     ///   - config: Allows to change a number of parameters for communication with Tangem cards.
     ///   Do not change the default values unless you know what you are doing.
     ///   - supportHandler: Opens support from the user code screens
+    ///   - analyticsHandler: Receives the user code screens events
     public init(
         cardReader: CardReader? = nil,
         viewDelegateFactory: ViewDelegateFactory? = nil,
         config: Config = Config(),
-        supportHandler: TangemSdkSupportHandler? = nil
+        supportHandler: TangemSdkSupportHandler? = nil,
+        analyticsHandler: TangemSdkAnalyticsHandler? = nil
     ) {
         let reader = cardReader ?? NFCReader()
         let viewDelegateFactory = viewDelegateFactory ?? DefaultViewDelegateFactory(style: config.style)
@@ -45,6 +48,7 @@ public final class TangemSdk {
         self.viewDelegateFactory = viewDelegateFactory
         self.config = config
         self.supportHandler = supportHandler
+        self.analyticsHandler = analyticsHandler
     }
 
     deinit {
@@ -870,7 +874,11 @@ extension TangemSdk {
         var env = SessionEnvironment(
             config: config,
             terminalKeysService: terminalKeysService,
-            userCodeFlow: UserCodeFlow(usesNewFlow: config.usesNewUserCodeFlow, supportHandler: supportHandler)
+            userCodeFlow: UserCodeFlow(
+                usesNewFlow: config.usesNewUserCodeFlow,
+                supportHandler: supportHandler,
+                analyticsHandler: analyticsHandler
+            )
         )
 
         if let accessCode = accessCode {

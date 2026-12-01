@@ -63,6 +63,7 @@ public class ResetCodesController {
 
                 switch newState {
                 case .finished:
+                    userCodeFlow.log(.resetCodesFinished)
                     viewDelegate.showAlert(
                         newState.messageTitle,
                         message: newState.messageBody,
@@ -83,6 +84,14 @@ public class ResetCodesController {
                 }
             }
             .store(in: &bag)
+
+        resetService
+            .errorPublisher
+            .compactMap { $0 }
+            .sink { [userCodeFlow] error in
+                userCodeFlow.logFailure(error)
+            }
+            .store(in: &bag)
     }
 
     private func handleCodeInput(_ result: Result<String, TangemSdkError>) {
@@ -95,9 +104,7 @@ public class ResetCodesController {
                 viewDelegate.showError(error.toTangemSdkError())
             }
         case .failure(let error):
-            viewDelegate.hide {
-                self.completion?(.failure(error))
-            }
+            finish(with: .failure(error))
         }
     }
 
@@ -107,14 +114,19 @@ public class ResetCodesController {
             if shouldContinue {
                 resetService.proceed(with: cardId)
             } else { // completed
-                viewDelegate.hide {
-                    self.completion?(.success(self.newCode))
-                }
+                finish(with: .success(newCode))
             }
         case .failure(let error):
-            viewDelegate.hide {
-                self.completion?(.failure(error))
-            }
+            finish(with: .failure(error))
+        }
+    }
+
+    private func finish(with result: Result<String, TangemSdkError>) {
+        guard let completion else { return }
+
+        self.completion = nil
+        viewDelegate.hide {
+            completion(result)
         }
     }
 }

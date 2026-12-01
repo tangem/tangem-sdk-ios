@@ -111,11 +111,11 @@ final class ResetCodesFlowTests: XCTestCase {
     }
 
     private func makeNewFlow() -> UserCodeFlow {
-        UserCodeFlow(usesNewFlow: true, supportHandler: nil)
+        UserCodeFlow(usesNewFlow: true, supportHandler: nil, analyticsHandler: nil)
     }
 
     private func makeOldFlow() -> UserCodeFlow {
-        UserCodeFlow(usesNewFlow: false, supportHandler: nil)
+        UserCodeFlow(usesNewFlow: false, supportHandler: nil, analyticsHandler: nil)
     }
 
     private func makeRequest(flow: UserCodeFlow) -> UserCodeRequest {

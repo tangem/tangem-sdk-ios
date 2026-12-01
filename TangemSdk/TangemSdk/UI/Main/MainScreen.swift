@@ -72,7 +72,10 @@ struct MainScreen: View {
                 cardId: request.cardId ?? "",
                 placeholder: request.type.name,
                 showForgotButton: request.showForgotButton,
-                completion: request.handle
+                completion: { result in
+                    request.userCodeFlow.deliverTap(for: result, on: .enterUserCode)
+                    request.handle(result)
+                }
             )
             .userCodeScreen(.enterUserCode, flow: request.userCodeFlow)
             .transition(.opacity.animation(.easeInOut))

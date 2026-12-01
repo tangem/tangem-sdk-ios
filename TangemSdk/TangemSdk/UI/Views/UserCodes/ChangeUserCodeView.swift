@@ -64,6 +64,7 @@ struct ChangeUserCodeView: View {
             }
         }
         .padding([.horizontal, .bottom])
+        .userCodeToolbar(onClose: onCancel)
     }
 
     private func onCancel() {

@@ -14,14 +14,18 @@ struct UserCodeHeaderView: View {
     let onCancel: () -> Void
 
     @EnvironmentObject var style: TangemSdkStyle
+    @Environment(\.userCodeFlow) private var userCodeFlow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Spacer()
-                Button("common_cancel".localized, action: onCancel)
-                    .foregroundColor(style.colors.tint)
-            }.padding(.bottom, 16)
+            if userCodeFlow?.usesNewFlow != true {
+                HStack {
+                    Spacer()
+
+                    Button("common_cancel".localized, action: onCancel)
+                        .foregroundColor(style.colors.tint)
+                }.padding(.bottom, 16)
+            }
 
             Text(title)
                 .font(Font.system(size: 24).bold())

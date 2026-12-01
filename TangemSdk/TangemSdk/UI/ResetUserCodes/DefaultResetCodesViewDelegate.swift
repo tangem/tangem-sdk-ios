@@ -13,6 +13,7 @@ import SwiftUI
 final class DefaultResetCodesViewDelegate: BaseViewDelegate, ResetCodesViewDelegate {
     private let viewModel: ResetCodesViewModel = .init(viewState: .empty)
     private let style: TangemSdkStyle
+    private(set) var userCodeFlow: UserCodeFlow?
 
     init(style: TangemSdkStyle) {
         self.style = style
@@ -22,6 +23,7 @@ final class DefaultResetCodesViewDelegate: BaseViewDelegate, ResetCodesViewDeleg
         let view = ResetCodesScreen()
             .environmentObject(viewModel)
             .environmentObject(style)
+            .environment(\.userCodeFlow, userCodeFlow)
 
         let screen = UIHostingController(rootView: view)
         screen.isModalInPresentation = true
@@ -43,9 +45,15 @@ final class DefaultResetCodesViewDelegate: BaseViewDelegate, ResetCodesViewDeleg
     func setState(_ state: ResetCodesViewState) {
         Log.view("Set state: \(state)")
 
-        let setStateAction = { self.viewModel.viewState = state }
-        runInMainThread(setStateAction())
+        runInMainThread(self.apply(state))
         runInMainThread(self.presentScreenIfNeeded())
+    }
+
+    func apply(_ state: ResetCodesViewState) {
+        if userCodeFlow == nil {
+            userCodeFlow = state.userCodeFlow
+        }
+        viewModel.viewState = state
     }
 
     func hide(completion: (() -> Void)?) {

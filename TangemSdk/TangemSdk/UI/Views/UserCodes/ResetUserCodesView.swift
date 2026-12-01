@@ -53,6 +53,7 @@ struct ResetUserCodesView: View {
             }
         }
         .padding([.horizontal, .bottom])
+        .userCodeToolbar(onClose: onCancel)
     }
 
     @ViewBuilder

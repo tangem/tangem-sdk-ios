@@ -798,7 +798,8 @@ public class CardSession {
             type: type,
             cardId: formattedCardId,
             showForgotButton: showForgotButton,
-            showWelcomeBackWarning: showWelcomeBackWarning
+            showWelcomeBackWarning: showWelcomeBackWarning,
+            userCodeFlow: environment.userCodeFlow
         ) { [weak self] result in
             guard let self = self else { return }
 
@@ -888,7 +889,11 @@ public class CardSession {
         config.accessCodeRequestPolicy = .default
         let resetService = ResetPinService(config: config, viewDelegateFactory: viewDelegateFactory)
         let viewDelegate = viewDelegateFactory.makeResetCodesViewDelegate()
-        resetCodesController = ResetCodesController(resetService: resetService, viewDelegate: viewDelegate)
+        resetCodesController = ResetCodesController(
+            resetService: resetService,
+            viewDelegate: viewDelegate,
+            userCodeFlow: environment.userCodeFlow
+        )
         resetCodesController!.cardIdDisplayFormat = config.cardIdDisplayFormat
         resetCodesController!.start(codeType: type, cardId: cardId, completion: completion)
     }

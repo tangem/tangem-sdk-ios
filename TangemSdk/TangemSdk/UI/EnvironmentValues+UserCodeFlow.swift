@@ -11,4 +11,5 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var userCodeFlow: UserCodeFlow? = nil
     @Entry var userCodeScreen: TangemSdkIdentifier.Screen? = nil
+    @Entry var hostsUserCodeToolbar: Bool = false
 }

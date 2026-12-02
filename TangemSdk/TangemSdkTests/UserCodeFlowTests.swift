@@ -25,12 +25,12 @@ final class UserCodeFlowTests: XCTestCase {
     }
 
     func testSupportIsAvailableOnlyWithHandler() {
-        XCTAssertTrue(UserCodeFlow(usesNewFlow: true, supportHandler: HandlerMock(), analyticsHandler: nil).isSupportAvailable)
-        XCTAssertFalse(UserCodeFlow(usesNewFlow: true, supportHandler: nil, analyticsHandler: nil).isSupportAvailable)
+        XCTAssertTrue(UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: UserCodeHandlerMock(), analyticsHandler: nil).isSupportAvailable)
+        XCTAssertFalse(UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: nil).isSupportAvailable)
     }
 
     func testTapsMapToButtons() {
-        let handler = HandlerMock()
+        let handler = UserCodeHandlerMock()
         let flow = makeNewFlow(handler)
 
         flow.deliverTap(for: Result<String, TangemSdkError>.success("code"), on: .enterUserCode)
@@ -46,7 +46,7 @@ final class UserCodeFlowTests: XCTestCase {
     }
 
     func testSupportLogsTheTapAndOpensTheChat() {
-        let handler = HandlerMock()
+        let handler = UserCodeHandlerMock()
         let flow = makeNewFlow(handler)
 
         flow.openSupport(from: .resetCodesNewCode)
@@ -56,7 +56,7 @@ final class UserCodeFlowTests: XCTestCase {
     }
 
     func testFailureLoggingSkipsCancellation() {
-        let handler = HandlerMock()
+        let handler = UserCodeHandlerMock()
         let flow = makeNewFlow(handler)
 
         flow.logFailure(.userCancelled)
@@ -70,8 +70,8 @@ final class UserCodeFlowTests: XCTestCase {
     }
 
     func testOldFlowSendsNoEvents() {
-        let handler = HandlerMock()
-        let flow = UserCodeFlow(usesNewFlow: false, supportHandler: handler, analyticsHandler: handler)
+        let handler = UserCodeHandlerMock()
+        let flow = UserCodeFlow(usesNewFlow: false, showsResetCodesIntro: false, supportHandler: handler, analyticsHandler: handler)
 
         flow.deliverTap(for: Result<String, TangemSdkError>.success("code"), on: .enterUserCode)
         flow.deliver(.screenOpened(.enterUserCode))
@@ -80,21 +80,7 @@ final class UserCodeFlowTests: XCTestCase {
         XCTAssertTrue(handler.events.isEmpty)
     }
 
-    private func makeNewFlow(_ handler: HandlerMock) -> UserCodeFlow {
-        UserCodeFlow(usesNewFlow: true, supportHandler: handler, analyticsHandler: handler)
-    }
-}
-
-@MainActor
-private final class HandlerMock: TangemSdkSupportHandler, TangemSdkAnalyticsHandler {
-    private(set) var events: [TangemSdkAnalyticsEvent] = []
-    private(set) var supportScreens: [TangemSdkIdentifier.Screen] = []
-
-    func openSupport(from screen: TangemSdkIdentifier.Screen) {
-        supportScreens.append(screen)
-    }
-
-    func log(_ event: TangemSdkAnalyticsEvent) {
-        events.append(event)
+    private func makeNewFlow(_ handler: UserCodeHandlerMock) -> UserCodeFlow {
+        UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: handler, analyticsHandler: handler)
     }
 }

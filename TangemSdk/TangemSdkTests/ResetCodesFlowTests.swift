@@ -6,6 +6,7 @@
 //  Copyright © 2026 Tangem AG. All rights reserved.
 //
 
+import Combine
 import Foundation
 import UIKit
 import XCTest
@@ -105,17 +106,244 @@ final class ResetCodesFlowTests: XCTestCase {
         wait(for: [released], timeout: 2)
     }
 
+    func testIntroOpensTheFlowOnlyInTheNewFlowWithTheIntroOn() {
+        let cases: [(flow: UserCodeFlow, codeType: UserCodeType, expectsIntro: Bool)] = [
+            (makeNewFlow(showsIntro: true), .accessCode, true),
+            (makeNewFlow(showsIntro: false), .accessCode, false),
+            (makeOldFlow(showsIntro: true), .accessCode, false),
+            (makeNewFlow(showsIntro: true), .passcode, false),
+        ]
+
+        for (flow, codeType, expectsIntro) in cases {
+            let viewDelegate = RecordingResetCodesViewDelegate()
+            let controller = makeController(viewDelegate: viewDelegate, flow: flow)
+
+            controller.start(codeType: codeType, cardId: nil) { _ in }
+
+            if case .intro = viewDelegate.states.first {
+                XCTAssertTrue(expectsIntro)
+            } else if case .requestCode = viewDelegate.states.first {
+                XCTAssertFalse(expectsIntro)
+            } else {
+                XCTFail("Unexpected first state")
+            }
+        }
+    }
+
+    func testIntroProceedAsksForTheNewCode() {
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, flow: makeNewFlow(showsIntro: true))
+        controller.start(codeType: .accessCode, cardId: nil) { _ in }
+
+        guard case .intro(let request) = viewDelegate.states.first else {
+            return XCTFail("Expected the intro")
+        }
+        request.proceed()
+
+        guard case .requestCode = viewDelegate.states.last else {
+            return XCTFail("Expected a code request")
+        }
+        XCTAssertEqual(viewDelegate.states.count, 2)
+    }
+
+    func testIntroCancelEndsTheFlow() {
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, flow: makeNewFlow(showsIntro: true))
+        var result: Result<String, TangemSdkError>?
+        controller.start(codeType: .accessCode, cardId: nil) { result = $0 }
+
+        guard case .intro(let request) = viewDelegate.states.first else {
+            return XCTFail("Expected the intro")
+        }
+        request.cancel()
+        request.proceed()
+
+        guard case .failure(.userCancelled) = result else {
+            return XCTFail("Expected a cancel")
+        }
+        XCTAssertEqual(viewDelegate.states.count, 1)
+    }
+
+    func testFinishedShowsSuccessInTheNewFlow() {
+        let resetService = ScriptedResetPinService()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: makeNewFlow())
+        var result: Result<String, TangemSdkError>?
+        controller.start(codeType: .accessCode, cardId: nil) { result = $0 }
+
+        resetService.states.send(.finished)
+
+        guard case .success(let request) = viewDelegate.states.last else {
+            return XCTFail("Expected the success screen")
+        }
+        XCTAssertEqual(viewDelegate.alerts, 0)
+
+        request.finish()
+
+        guard case .success = result else {
+            return XCTFail("Expected the flow to finish")
+        }
+    }
+
+    func testFinishedKeepsTheAlertInTheOldFlowAndForThePasscode() {
+        let cases: [(flow: UserCodeFlow, codeType: UserCodeType)] = [
+            (makeOldFlow(), .accessCode),
+            (makeNewFlow(), .passcode),
+        ]
+
+        for (flow, codeType) in cases {
+            let resetService = ScriptedResetPinService()
+            let viewDelegate = RecordingResetCodesViewDelegate()
+            let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: flow)
+            controller.start(codeType: codeType, cardId: nil) { _ in }
+
+            resetService.states.send(.finished)
+
+            XCTAssertEqual(viewDelegate.alerts, 1)
+            guard case .requestCode = viewDelegate.states.last else {
+                return XCTFail("Expected no success screen")
+            }
+        }
+    }
+
+    func testFinishedIsLoggedOnce() {
+        let analytics = UserCodeHandlerMock()
+        let flow = UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: analytics)
+        let resetService = ScriptedResetPinService()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: flow)
+        controller.start(codeType: .accessCode, cardId: nil) { _ in }
+
+        resetService.states.send(.finished)
+
+        XCTAssertEqual(analytics.events, [.resetCodesFinished])
+    }
+
+    func testNewStatesHandTheFlowToTheDefaultDelegate() {
+        let flow = makeNewFlow()
+        let states: [ResetCodesViewState] = [
+            .intro(ResetCodesIntroRequest(userCodeFlow: flow) { _ in }),
+            .success(ResetCodesSuccessRequest(cardId: nil, userCodeFlow: flow) {}),
+        ]
+
+        for state in states {
+            let viewDelegate = makeDefaultViewDelegate()
+            viewDelegate.apply(state)
+
+            XCTAssertTrue(viewDelegate.userCodeFlow === flow)
+        }
+    }
+
+    func testFailedPresentationCancelsTheIntro() {
+        let viewDelegate = makeDefaultViewDelegate()
+        var result: Result<Void, TangemSdkError>?
+        viewDelegate.apply(.intro(ResetCodesIntroRequest(userCodeFlow: makeNewFlow()) { result = $0 }))
+
+        viewDelegate.presentationDidFail()
+
+        guard case .failure(.userCancelled) = result else {
+            return XCTFail("Expected a cancel")
+        }
+    }
+
+    func testFailedPresentationFinishesTheSuccess() {
+        let viewDelegate = makeDefaultViewDelegate()
+        var isFinished = false
+        viewDelegate.apply(.success(ResetCodesSuccessRequest(cardId: nil, userCodeFlow: makeNewFlow()) { isFinished = true }))
+
+        viewDelegate.presentationDidFail()
+
+        XCTAssertTrue(isFinished)
+    }
+
+    func testResetObjectsDeinitAfterSuccess() async {
+        let logger = DeinitLogger(expected: [
+            "ResetCodesController deinit",
+            "ResetPinService deinit",
+            "BaseViewDelegate deinit",
+        ])
+        let previousConfig = Log.config
+        Log.config = .custom(logLevel: [.debug], loggers: [ConsoleLogger(), logger])
+        defer { Log.config = previousConfig }
+
+        let completed = expectation(description: "Reset completed")
+        var resetService: ScriptedResetPinService? = ScriptedResetPinService()
+        let viewDelegate = ForwardingResetCodesViewDelegate(base: makeDefaultViewDelegate())
+        let flow = makeNewFlow()
+        var controller: ResetCodesController? = ResetCodesController(
+            resetService: resetService!,
+            viewDelegate: viewDelegate,
+            userCodeFlow: flow
+        )
+        controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
+
+        resetService?.states.send(.finished)
+        resetService = nil
+        guard case .success(let request) = viewDelegate.states.last else {
+            return XCTFail("Expected the success screen")
+        }
+        request.finish()
+        await fulfillment(of: [completed], timeout: 2)
+        controller = nil
+        viewDelegate.base = nil
+
+        await fulfillment(of: [logger.deinitsLogged], timeout: 2)
+    }
+
+    func testResetObjectsDeinitAfterIntroCancel() async {
+        let logger = DeinitLogger(expected: [
+            "ResetCodesController deinit",
+            "ResetPinService deinit",
+            "BaseViewDelegate deinit",
+        ])
+        let previousConfig = Log.config
+        Log.config = .custom(logLevel: [.debug], loggers: [ConsoleLogger(), logger])
+        defer { Log.config = previousConfig }
+
+        let completed = expectation(description: "Reset completed")
+        completed.assertForOverFulfill = false
+        let viewDelegate = ForwardingResetCodesViewDelegate(base: makeDefaultViewDelegate())
+        var controller: ResetCodesController? = ResetCodesController(
+            resetService: ResetPinService(config: Config()),
+            viewDelegate: viewDelegate,
+            userCodeFlow: makeNewFlow(showsIntro: true)
+        )
+        controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
+
+        guard case .intro(let request) = viewDelegate.states.first else {
+            return XCTFail("Expected the intro")
+        }
+        request.cancel()
+        await fulfillment(of: [completed], timeout: 2)
+        controller = nil
+        viewDelegate.base = nil
+
+        await fulfillment(of: [logger.deinitsLogged], timeout: 2)
+    }
+
+    private func makeController(
+        viewDelegate: ResetCodesViewDelegate,
+        resetService: ResetPinService = ResetPinService(config: Config()),
+        flow: UserCodeFlow
+    ) -> ResetCodesController {
+        ResetCodesController(
+            resetService: resetService,
+            viewDelegate: viewDelegate,
+            userCodeFlow: flow
+        )
+    }
+
     private func makeDefaultViewDelegate() -> DefaultResetCodesViewDelegate {
         let viewDelegate = DefaultViewDelegateFactory(style: TangemSdkStyle()).makeResetCodesViewDelegate()
         return viewDelegate as! DefaultResetCodesViewDelegate
     }
 
-    private func makeNewFlow() -> UserCodeFlow {
-        UserCodeFlow(usesNewFlow: true, supportHandler: nil, analyticsHandler: nil)
+    private func makeNewFlow(showsIntro: Bool = false) -> UserCodeFlow {
+        UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: showsIntro, supportHandler: nil, analyticsHandler: nil)
     }
 
-    private func makeOldFlow() -> UserCodeFlow {
-        UserCodeFlow(usesNewFlow: false, supportHandler: nil, analyticsHandler: nil)
+    private func makeOldFlow(showsIntro: Bool = false) -> UserCodeFlow {
+        UserCodeFlow(usesNewFlow: false, showsResetCodesIntro: showsIntro, supportHandler: nil, analyticsHandler: nil)
     }
 
     private func makeRequest(flow: UserCodeFlow) -> UserCodeRequest {
@@ -132,9 +360,27 @@ private final class RecordingResetCodesViewDelegate: ResetCodesViewDelegate {
 
     func showError(_ error: TangemSdkError) {}
 
-    func showAlert(_ title: String, message: String, onContinue: @escaping () -> Void) {}
+    private(set) var alerts = 0
 
-    func hide(completion: (() -> Void)?) {}
+    func showAlert(_ title: String, message: String, onContinue: @escaping () -> Void) {
+        alerts += 1
+    }
+
+    func hide(completion: (() -> Void)?) {
+        completion?()
+    }
+}
+
+private final class ScriptedResetPinService: ResetPinService {
+    let states = CurrentValueSubject<ResetPinService.State, Never>(.needCode)
+
+    override var currentStatePublisher: AnyPublisher<ResetPinService.State, Never> {
+        states.eraseToAnyPublisher()
+    }
+
+    init() {
+        super.init(config: Config())
+    }
 }
 
 private final class ForwardingResetCodesViewDelegate: ResetCodesViewDelegate {

@@ -69,6 +69,9 @@ public struct Config {
 
     public var usesNewUserCodeFlow: Bool = false
 
+    /// Works only together with `usesNewUserCodeFlow`
+    public var showsResetCodesIntro: Bool = false
+
     /// Development API toggle
     public static var useDevApi: Bool = false
 

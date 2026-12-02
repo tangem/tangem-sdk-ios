@@ -33,10 +33,14 @@ final class DefaultResetCodesViewDelegate: BaseViewDelegate, ResetCodesViewDeleg
     override func presentationDidFail() {
         // A prompt nobody can see would keep the whole reset flow and its session alive forever
         switch viewModel.viewState {
+        case .intro(let request):
+            request.cancel()
         case .requestCode(let request):
             request.cancel()
         case .resetCodes(let request):
             request.cancel()
+        case .success(let request):
+            request.finish()
         case .empty:
             break
         }

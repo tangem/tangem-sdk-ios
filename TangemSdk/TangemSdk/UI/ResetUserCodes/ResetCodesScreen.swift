@@ -39,6 +39,15 @@ struct ResetCodesScreen: View {
     @ViewBuilder
     private var mainView: some View {
         switch viewModel.viewState {
+        case .intro(let request):
+            let screen = TangemSdkIdentifier.Screen.resetCodesIntro
+
+            ResetCodesIntroView(completion: { result in
+                userCodeFlow?.deliverTap(for: result, on: screen)
+                request.handle(result)
+            })
+            .userCodeScreen(screen, flow: userCodeFlow)
+
         case .requestCode(let request):
             let screen = TangemSdkIdentifier.Screen.resetCodesNewCode
 
@@ -73,6 +82,15 @@ struct ResetCodesScreen: View {
             )
             .userCodeScreen(screen, flow: userCodeFlow)
 
+        case .success(let request):
+            let screen = TangemSdkIdentifier.Screen.resetCodesSuccess
+
+            ResetCodesSuccessView(cardId: request.cardId, onFinish: {
+                userCodeFlow?.deliver(.buttonTapped(.finish, screen: screen))
+                request.finish()
+            })
+            .userCodeScreen(screen, flow: userCodeFlow)
+
         case .empty:
             EmptyView()
         }
@@ -80,13 +98,16 @@ struct ResetCodesScreen: View {
 
     private var toolbarState: (screen: TangemSdkIdentifier.Screen, onClose: () -> Void)? {
         switch viewModel.viewState {
+        case .intro(let request):
+            let screen = TangemSdkIdentifier.Screen.resetCodesIntro
+            return (screen, { close(on: screen, request.handle) })
         case .requestCode(let request):
             let screen = TangemSdkIdentifier.Screen.resetCodesNewCode
             return (screen, { close(on: screen, request.handle) })
         case .resetCodes(let request):
             guard let screen = request.state.screenIdentifier else { return nil }
             return (screen, { close(on: screen, request.handle) })
-        case .empty:
+        case .success, .empty:
             return nil
         }
     }

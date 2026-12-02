@@ -50,6 +50,7 @@ class MainTabViewModel: ObservableObject {
     @AppStorage("isDevelopmentMode") var isDevelopmentMode: Bool = false
     @AppStorage("accessCodeRequestPolicy") var accessCodeRequestPolicy: AccessCodeRequestPolicy = .default
     @AppStorage("usesNewUserCodeFlow") var usesNewUserCodeFlow: Bool = false
+    @AppStorage("showsResetCodesIntro") var showsResetCodesIntro: Bool = false
 
     private lazy var _tangemSdk: TangemSdk = {
         let sdk = TangemSdk(supportHandler: sdkHandler, analyticsHandler: sdkHandler)
@@ -67,6 +68,7 @@ class MainTabViewModel: ObservableObject {
         config.filter.allowedCardTypes = FirmwareVersion.FirmwareType.allCases
         config.accessCodeRequestPolicy = accessCodeRequestPolicy
         config.usesNewUserCodeFlow = usesNewUserCodeFlow
+        config.showsResetCodesIntro = showsResetCodesIntro
 
         var loggers: [TangemSdkLogger] = [ConsoleLogger()]
 

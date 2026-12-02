@@ -39,21 +39,10 @@ struct ResetUserCodesView: View {
                     Spacer()
                         .frame(minHeight: 32, maxHeight: 96)
 
-                    Text(messageTitle)
-                        .font(.system(size: 28, weight: .bold))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if !messageBody.isEmpty {
-                        Text(messageBody)
-                            .font(.system(size: 16))
-                            .foregroundColor(style.colors.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 12)
-                    }
+                    UserCodeHeadline(title: messageTitle, message: messageBody)
 
                     Spacer()
                 }
-                .multilineTextAlignment(.center)
             }
 
             SdkButton(

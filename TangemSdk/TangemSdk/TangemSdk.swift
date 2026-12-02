@@ -876,6 +876,7 @@ extension TangemSdk {
             terminalKeysService: terminalKeysService,
             userCodeFlow: UserCodeFlow(
                 usesNewFlow: config.usesNewUserCodeFlow,
+                showsResetCodesIntro: config.showsResetCodesIntro,
                 supportHandler: supportHandler,
                 analyticsHandler: analyticsHandler
             )

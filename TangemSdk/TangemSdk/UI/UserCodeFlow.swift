@@ -11,6 +11,7 @@ import Foundation
 @MainActor
 final class UserCodeFlow {
     let usesNewFlow: Bool
+    let showsResetCodesIntro: Bool
 
     var isSupportAvailable: Bool { supportHandler != nil }
 
@@ -19,10 +20,12 @@ final class UserCodeFlow {
 
     nonisolated init(
         usesNewFlow: Bool,
+        showsResetCodesIntro: Bool,
         supportHandler: TangemSdkSupportHandler?,
         analyticsHandler: TangemSdkAnalyticsHandler?
     ) {
         self.usesNewFlow = usesNewFlow
+        self.showsResetCodesIntro = showsResetCodesIntro && usesNewFlow
         self.supportHandler = supportHandler
         self.analyticsHandler = analyticsHandler
     }

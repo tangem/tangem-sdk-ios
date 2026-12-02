@@ -10,14 +10,14 @@ import Foundation
 
 public final class AttestationTask: CardSessionRunnable {
     private let mode: Mode
-    private let networkService: NetworkService
+    private let networkService: NetworkServiceProtocol
     private let trustedCardsRepo: TrustedCardsRepo = .init()
     private var currentAttestationStatus: Attestation = .empty
 
     /// If `true'`, AttestationTask will not pause nfc session after all card operatons complete. Usefull for chaining  tasks after AttestationTask. False by default
     public var shouldKeepSessionOpened = false
 
-    public init(mode: Mode, networkService: NetworkService) {
+    public init(mode: Mode, networkService: NetworkServiceProtocol) {
         self.mode = mode
         self.networkService = networkService
     }
@@ -192,6 +192,7 @@ public final class AttestationTask: CardSessionRunnable {
 
         let factory = OnlineAttestationServiceFactory(networkService: networkService)
         let onlineAttestationService = factory.makeService(for: card)
+        let timeout = session.environment.config.onlineAttestationTimeout
 
         if !shouldKeepSessionOpened {
             session.pause() // Nothing to do with nfc anymore
@@ -202,7 +203,7 @@ public final class AttestationTask: CardSessionRunnable {
             let mapper = OnlineAttestationResponseMapper(card: card)
 
             do {
-                let onlineAttestResult = try await onlineAttestationService.attestCard()
+                let onlineAttestResult = try await onlineAttestationService.attestCard(timeout: timeout)
                 attestResult = mapper.mapValue(onlineAttestResult)
             } catch {
                 attestResult = mapper.mapError(error)

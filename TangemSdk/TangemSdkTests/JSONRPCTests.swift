@@ -261,7 +261,7 @@ class JSONRPCTests: XCTestCase {
         let json = "{\"jsonrpc\": \"2.0\", \"method\": \"sign_task\", \"params\": {\"walletIndex\": \"AABBCCDDEEFFGGHHKKLLMMNN\", \"hashes\": [\"AABBCCDDEEFF\", \"AABBCCDDEEFFGG\"]}, \"id\": 1}"
         let request = try JSONRPCRequest(jsonString: json)
         do {
-            _ = try JSONRPCConverter.makeDefaultConverter(networkService: .init(session: .shared, additionalHeaders: [:])).convert(request: request)
+            _ = try JSONRPCConverter.makeDefaultConverter(networkService: NetworkService(session: .shared, additionalHeaders: [:])).convert(request: request)
             XCTFail("Expected methodNotFound error")
         } catch {
             let jsError = try XCTUnwrap(error as? JSONRPCError)
@@ -329,7 +329,7 @@ class JSONRPCTests: XCTestCase {
         do {
             let request = try JSONRPCRequest(jsonString: testData.request)
             // test convert request
-            XCTAssertNoThrow(try JSONRPCConverter.makeDefaultConverter(networkService: .init(session: .shared, additionalHeaders: [:])).convert(request: request))
+            XCTAssertNoThrow(try JSONRPCConverter.makeDefaultConverter(networkService: NetworkService(session: .shared, additionalHeaders: [:])).convert(request: request))
         } catch {
             XCTAssert(false, "Failed to create request for \(name)")
             return
@@ -346,7 +346,7 @@ class JSONRPCTests: XCTestCase {
         do {
             let request = try JSONRPCRequest(jsonString: testData.request)
             // test convert request
-            XCTAssertNoThrow(try JSONRPCConverter.makeDefaultConverter(networkService: .init(session: .shared, additionalHeaders: [:])).convert(request: request))
+            XCTAssertNoThrow(try JSONRPCConverter.makeDefaultConverter(networkService: NetworkService(session: .shared, additionalHeaders: [:])).convert(request: request))
         } catch {
             XCTAssert(false, "Failed to create request for \(name)")
             return

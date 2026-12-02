@@ -54,7 +54,7 @@ class MainTabViewModel: ObservableObject {
 
     private lazy var _tangemSdk: TangemSdk = {
         let sdk = TangemSdk(supportHandler: sdkHandler, analyticsHandler: sdkHandler)
-        sdk.initializeJSONRPC(networkService: .init(session: .shared, additionalHeaders: [:]))
+        sdk.initializeJSONRPC(networkService: NetworkService(session: .shared, additionalHeaders: [:]))
         return sdk
     }()
 
@@ -255,7 +255,7 @@ extension MainTabViewModel {
 
 extension MainTabViewModel {
     func scan() {
-        configuredSdk.scanCard(initialMessage: Message(header: "Scan Card", body: "Tap Tangem Card to learn more"), networkService: .init(session: .shared, additionalHeaders: [:])) { result in
+        configuredSdk.scanCard(initialMessage: Message(header: "Scan Card", body: "Tap Tangem Card to learn more"), networkService: NetworkService(session: .shared, additionalHeaders: [:])) { result in
             if case .success(let card) = result {
                 self.card = card
                 self.curve = card.supportedCurves[0]
@@ -267,7 +267,7 @@ extension MainTabViewModel {
     }
 
     func loadArtworks(for card: Card) {
-        let provider = CardArtworksProviderFactory(networkService: .init(session: .shared, additionalHeaders: [:])).makeArtworksProvider(for: card)
+        let provider = CardArtworksProviderFactory(networkService: NetworkService(session: .shared, additionalHeaders: [:])).makeArtworksProvider(for: card)
         Task {
             let artworks = try await provider.loadArtworks()
             await MainActor.run {
@@ -278,7 +278,7 @@ extension MainTabViewModel {
     }
 
     func attest() {
-        configuredSdk.startSession(with: AttestationTask(mode: attestationMode, networkService: .init(session: .shared, additionalHeaders: [:])), completion: handleCompletion)
+        configuredSdk.startSession(with: AttestationTask(mode: attestationMode, networkService: NetworkService(session: .shared, additionalHeaders: [:])), completion: handleCompletion)
     }
 
     func attestCard() {
@@ -498,7 +498,7 @@ extension MainTabViewModel {
                 return
             }
 
-            let scan = ScanTask(networkService: .init(session: .shared, additionalHeaders: [:]))
+            let scan = ScanTask(networkService: NetworkService(session: .shared, additionalHeaders: [:]))
             scan.run(in: session) { result in
                 switch result {
                 case .success:

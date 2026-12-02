@@ -56,8 +56,8 @@ public final class TangemSdk {
     }
 
     /// Initialize JSONRPC functionality
-    /// - Parameter networkService: A service that conforms to `NetworkService` and is used for network communication.
-    public func initializeJSONRPC(networkService: NetworkService) {
+    /// - Parameter networkService: A service that conforms to `NetworkServiceProtocol` and is used for network communication.
+    public func initializeJSONRPC(networkService: NetworkServiceProtocol) {
         jsonConverter = JSONRPCConverter.makeDefaultConverter(networkService: networkService)
     }
 
@@ -92,7 +92,7 @@ public extension TangemSdk {
     ///   - completion: Returns `Swift.Result<Card,TangemSdkError>`
     func scanCard(
         initialMessage: Message? = nil,
-        networkService: NetworkService,
+        networkService: NetworkServiceProtocol,
         completion: @escaping CompletionResult<Card>
     ) {
         startSession(with: ScanTask(networkService: networkService), cardId: nil, initialMessage: initialMessage, completion: completion)

@@ -8,7 +8,7 @@
 
 import Foundation
 
-public struct OnlineAttestationResponse: Codable {
+public struct OnlineAttestationResponse: Codable, Sendable {
     public let manufacturerSignature: Data?
     public let issuerSignature: Data
 }

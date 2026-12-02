@@ -75,6 +75,7 @@ final class NFCReader: NSObject {
 
     private var sendRetryCount = Constants.retryCount
     private var startRetryCount = Constants.startRetryCount
+    private var isWaitingForBusySystem = false
     private let pollingOption: NFCTagReaderSession.PollingOption
     private var sessionDidBecomeActiveTS: Date = .init()
     private var tagConnectionTS: Date? = nil
@@ -334,10 +335,13 @@ extension NFCReader: CardReader {
                                 .eraseToAnyPublisher()
                         }
 
-                        if case .userCancelled = error {
+                        switch error {
+                        case .userCancelled, .readerTransceiveErrorSessionInvalidated:
                             return Just(.failure(error))
                                 .setFailureType(to: TangemSdkError.self)
                                 .eraseToAnyPublisher()
+                        default:
+                            break
                         }
 
                         guard retryOnFail else {
@@ -389,6 +393,7 @@ extension NFCReader: CardReader {
 
     private func startNFCStuckTimer() {
         startRetryCount = Constants.startRetryCount
+        isWaitingForBusySystem = false
         nfcStuckTimerCancellable = Timer
             .TimerPublisher(interval: Constants.nfcStuckTimeout, runLoop: RunLoop.main, mode: .common)
             .autoconnect()
@@ -532,6 +537,10 @@ extension NFCReader: NFCTagReaderSessionDelegate {
 
         if nfcStuckTimerCancellable == nil { // handle stuck retries ios14
             invalidatedWithError = stoppedError ?? TangemSdkError.parse(error as! NFCReaderError)
+        } else if (error as? NFCReaderError)?.code == .readerSessionInvalidationErrorSystemIsBusy, !isWaitingForBusySystem {
+            Log.nfc("The system is busy, wait longer before giving up")
+            isWaitingForBusySystem = true
+            startRetryCount = Constants.systemBusyRetryCount
         }
 
         isBeingStopped = false
@@ -576,6 +585,7 @@ extension NFCReader {
         static let nfcStuckTimeout = 2.0
         static let retryCount = 20
         static let startRetryCount = 2
+        static let systemBusyRetryCount = 10
         static let requestToleranceTS = 1.0
         static let searchTagTimeout = 1.0
         /// The NFC sheet measures its label once, by the message set before begin(), and cuts every longer

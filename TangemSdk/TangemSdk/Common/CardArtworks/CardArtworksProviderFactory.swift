@@ -9,9 +9,9 @@
 import Foundation
 
 public struct CardArtworksProviderFactory {
-    private let networkService: NetworkService
+    private let networkService: NetworkServiceProtocol
 
-    public init(networkService: NetworkService) {
+    public init(networkService: NetworkServiceProtocol) {
         self.networkService = networkService
     }
 

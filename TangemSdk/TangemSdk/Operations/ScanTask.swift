@@ -15,9 +15,9 @@ public final class ScanTask: CardSessionRunnable {
 
     public var preflightReadMode: PreflightReadMode { .fullCardRead(options: [.welcomeBackCheck, .readMasterSecret, .verifyBackup]) }
 
-    private let networkService: NetworkService
+    private let networkService: NetworkServiceProtocol
 
-    public init(networkService: NetworkService) {
+    public init(networkService: NetworkServiceProtocol) {
         self.networkService = networkService
     }
 

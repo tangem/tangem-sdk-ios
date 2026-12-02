@@ -40,7 +40,7 @@ public final class JSONRPCConverter {
 // MARK: - Factory
 
 public extension JSONRPCConverter {
-    static func makeDefaultConverter(networkService: NetworkService) -> JSONRPCConverter {
+    static func makeDefaultConverter(networkService: NetworkServiceProtocol) -> JSONRPCConverter {
         let converter = JSONRPCConverter()
         converter.register(ScanHandler(networkService: networkService))
         converter.register(AttestCardKeyHandler())

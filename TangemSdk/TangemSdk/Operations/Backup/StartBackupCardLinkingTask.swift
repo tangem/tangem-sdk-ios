@@ -22,13 +22,13 @@ final class StartBackupCardLinkingTask: CardSessionRunnable {
 
     private let primaryCard: PrimaryCard
     private let addedBackupCards: [String]
-    private let networkService: NetworkService
+    private let networkService: NetworkServiceProtocol
     private let skipCompatibilityChecks: Bool
 
     init(
         primaryCard: PrimaryCard,
         addedBackupCards: [String],
-        networkService: NetworkService,
+        networkService: NetworkServiceProtocol,
         skipCompatibilityChecks: Bool = false
     ) {
         self.primaryCard = primaryCard

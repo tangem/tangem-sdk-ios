@@ -14,13 +14,13 @@ struct CommonCardArtworksProvider: CardArtworksProvider {
     private let cardId: String
     private let cardPublicKey: Data
     private let verifier: CardArtworksVerifier
-    private let networkService: NetworkService
+    private let networkService: NetworkServiceProtocol
 
     init(
         cardId: String,
         cardPublicKey: Data,
         verifier: CardArtworksVerifier,
-        networkService: NetworkService
+        networkService: NetworkServiceProtocol
     ) {
         self.cardId = cardId
         self.cardPublicKey = cardPublicKey

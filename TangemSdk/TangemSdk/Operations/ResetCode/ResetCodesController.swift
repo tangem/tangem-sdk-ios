@@ -22,6 +22,11 @@ public class ResetCodesController {
     private var newCode: String = ""
     private var cardId: String?
 
+    /// The intro and success texts are written for the access code only
+    private var showsNewScreens: Bool {
+        userCodeFlow.usesNewFlow && codeType == .accessCode
+    }
+
     private var formattedCardId: String? {
         cardId.flatMap { CardIdFormatter(style: cardIdDisplayFormat).string(from: $0) }
     }
@@ -41,6 +46,18 @@ public class ResetCodesController {
         self.cardId = cardId
         self.codeType = codeType
         self.completion = completion
+
+        if showsNewScreens, userCodeFlow.showsResetCodesIntro {
+            let request = ResetCodesIntroRequest(userCodeFlow: userCodeFlow) { [weak self] result in
+                self?.handleIntro(result, codeType: codeType)
+            }
+            viewDelegate.setState(.intro(request))
+        } else {
+            requestCode(codeType)
+        }
+    }
+
+    private func requestCode(_ codeType: UserCodeType) {
         // The flow retries after recoverable errors (rejected code, failed scan),
         // so the prompt must stay invokable
         let request = UserCodeRequest(
@@ -64,21 +81,16 @@ public class ResetCodesController {
                 switch newState {
                 case .finished:
                     userCodeFlow.log(.resetCodesFinished)
-                    viewDelegate.showAlert(
-                        newState.messageTitle,
-                        message: newState.messageBody,
-                        onContinue: { [weak self] in self?.handleContinue(.success(false)) }
-                    )
+                    let onFinish: () -> Void = { [weak self] in self?.handleContinue(.success(false)) }
+
+                    if showsNewScreens {
+                        let request = ResetCodesSuccessRequest(cardId: formattedCardId, userCodeFlow: userCodeFlow, completion: onFinish)
+                        viewDelegate.setState(.success(request))
+                    } else {
+                        viewDelegate.showAlert(newState.messageTitle, message: newState.messageBody, onContinue: onFinish)
+                    }
                 default:
-                    if let codeType = codeType {
-                        let request = ResetCodesRequest(
-                            type: codeType,
-                            state: newState,
-                            cardId: formattedCardId,
-                            userCodeFlow: userCodeFlow
-                        ) { [weak self] result in
-                            self?.handleContinue(result)
-                        }
+                    if let request = makeRequest(for: newState) {
                         viewDelegate.setState(.resetCodes(request))
                     }
                 }
@@ -92,6 +104,28 @@ public class ResetCodesController {
                 userCodeFlow.logFailure(error)
             }
             .store(in: &bag)
+    }
+
+    private func makeRequest(for state: ResetPinService.State) -> ResetCodesRequest? {
+        guard let codeType else { return nil }
+
+        return ResetCodesRequest(
+            type: codeType,
+            state: state,
+            cardId: formattedCardId,
+            userCodeFlow: userCodeFlow
+        ) { [weak self] result in
+            self?.handleContinue(result)
+        }
+    }
+
+    private func handleIntro(_ result: Result<Void, TangemSdkError>, codeType: UserCodeType) {
+        switch result {
+        case .success:
+            requestCode(codeType)
+        case .failure(let error):
+            finish(with: .failure(error))
+        }
     }
 
     private func handleCodeInput(_ result: Result<String, TangemSdkError>) {

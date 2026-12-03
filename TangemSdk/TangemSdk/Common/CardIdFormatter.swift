@@ -37,6 +37,17 @@ public struct CardIdFormatter {
         }
     }
 
+    func maskedString(from cardId: String) -> String? {
+        switch style {
+        case .none:
+            return nil
+        case .lastLunh:
+            return Constants.mask + cardId.dropLast().suffix(Constants.maskedLength)
+        case .full, .last, .lastMasked:
+            return Constants.mask + cardId.suffix(Constants.maskedLength)
+        }
+    }
+
     private func format(_ string: String) -> String {
         return "cid_format".localized(string)
     }
@@ -51,5 +62,12 @@ public struct CardIdFormatter {
 
         let nbsp = " "
         return chunks.reversed().joined(separator: nbsp)
+    }
+}
+
+private extension CardIdFormatter {
+    enum Constants {
+        static let maskedLength = 4
+        static let mask = "••"
     }
 }

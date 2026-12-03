@@ -64,6 +64,19 @@ class CommonTests: XCTestCase {
         XCTAssertEqual(format(with: .last(16)), "Card #CB79 0000 0001 8201")
     }
 
+    func testCardIdFormatterMaskedString() {
+        func format(with style: CardIdDisplayFormat) -> String? {
+            CardIdFormatter(style: style).maskedString(from: "CB79000000018201")
+        }
+
+        XCTAssertEqual(format(with: .full), "••8201")
+        XCTAssertEqual(format(with: .last(6)), "••8201")
+        XCTAssertEqual(format(with: .lastMasked(2)), "••8201")
+        XCTAssertEqual(format(with: .lastLunh(4)), "••1820")
+        XCTAssertNil(format(with: .none))
+        XCTAssertEqual(CardIdFormatter().maskedString(from: "201"), "••201")
+    }
+
     func testFirmwareParse() {
         let dev = FirmwareVersion(stringValue: "4.45d SDK")
         XCTAssertEqual(dev.major, 4)

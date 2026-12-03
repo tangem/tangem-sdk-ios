@@ -11,10 +11,12 @@ import Foundation
 public enum TangemSdkIdentifier {
     public enum Screen: Equatable, Sendable {
         case enterUserCode
+        case resetCodesIntro
         case resetCodesNewCode
         case resetCodesScanResetCard
         case resetCodesScanConfirmationCard
         case resetCodesWriteResetCard
+        case resetCodesSuccess
     }
 
     public enum Button: Equatable, Sendable {
@@ -22,5 +24,6 @@ public enum TangemSdkIdentifier {
         case forgotCode
         case support
         case close
+        case finish
     }
 }

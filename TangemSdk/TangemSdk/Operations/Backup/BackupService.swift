@@ -58,14 +58,14 @@ public class BackupService {
     public var skipCompatibilityChecks: Bool = false
 
     private let sdk: TangemSdk
-    private let networkService: NetworkService
+    private let networkService: NetworkServiceProtocol
     private let credentialsHelper: BackupCredentialsHelper
     private var repo: BackupRepo = .init()
     private var handleErrors: Bool { sdk.config.handleErrors }
 
     public init(
         sdk: TangemSdk,
-        networkService: NetworkService
+        networkService: NetworkServiceProtocol
     ) {
         self.sdk = sdk
         self.networkService = networkService

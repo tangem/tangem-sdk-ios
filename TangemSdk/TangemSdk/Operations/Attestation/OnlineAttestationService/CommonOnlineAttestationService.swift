@@ -12,7 +12,7 @@ struct CommonOnlineAttestationService: OnlineAttestationService {
     private let cardId: String
     private let cardPublicKey: Data
     private let verifier: OnlineAttestationVerifier
-    private let networkService: NetworkService
+    private let networkService: NetworkServiceProtocol
 
     private let cache = OnlineAttestationCache()
 
@@ -20,7 +20,7 @@ struct CommonOnlineAttestationService: OnlineAttestationService {
         cardId: String,
         cardPublicKey: Data,
         verifier: OnlineAttestationVerifier,
-        networkService: NetworkService
+        networkService: NetworkServiceProtocol
     ) {
         self.cardId = cardId
         self.cardPublicKey = cardPublicKey

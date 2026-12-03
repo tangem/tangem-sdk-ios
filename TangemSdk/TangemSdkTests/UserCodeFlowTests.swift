@@ -29,6 +29,20 @@ final class UserCodeFlowTests: XCTestCase {
         XCTAssertFalse(UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: nil).isSupportAvailable)
     }
 
+    func testEnterCodeScreenFlagIsIndependentOfTheFlow() {
+        let flow = UserCodeFlow(
+            usesNewFlow: false,
+            showsResetCodesIntro: false,
+            usesNewEnterCodeScreen: true,
+            supportHandler: nil,
+            analyticsHandler: nil
+        )
+
+        XCTAssertTrue(flow.usesNewEnterCodeScreen)
+        XCTAssertFalse(flow.usesNewFlow)
+        XCTAssertFalse(makeNewFlow(UserCodeHandlerMock()).usesNewEnterCodeScreen)
+    }
+
     func testTapsMapToButtons() {
         let handler = UserCodeHandlerMock()
         let flow = makeNewFlow(handler)

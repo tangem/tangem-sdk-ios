@@ -17,6 +17,7 @@ public final class UserCodeRequest {
     public let showForgotButton: Bool
     public private(set) var showWelcomeBackWarning: Bool
 
+    let maskedCardId: String?
     let userCodeFlow: UserCodeFlow
 
     private let isOneShot: Bool
@@ -25,6 +26,7 @@ public final class UserCodeRequest {
     init(
         type: UserCodeType,
         cardId: String? = nil,
+        maskedCardId: String? = nil,
         showForgotButton: Bool = false,
         showWelcomeBackWarning: Bool = false,
         userCodeFlow: UserCodeFlow,
@@ -33,6 +35,7 @@ public final class UserCodeRequest {
     ) {
         self.type = type
         self.cardId = cardId
+        self.maskedCardId = maskedCardId
         self.showForgotButton = showForgotButton
         self.showWelcomeBackWarning = showWelcomeBackWarning
         self.userCodeFlow = userCodeFlow

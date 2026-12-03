@@ -28,8 +28,12 @@ private struct UserCodeToolbar: ViewModifier {
     @Environment(\.hostsUserCodeToolbar) private var hostsUserCodeToolbar
     @EnvironmentObject private var style: TangemSdkStyle
 
+    private var usesNewEnterCodeScreen: Bool {
+        userCodeFlow?.usesNewEnterCodeScreen == true && userCodeScreen == .enterUserCode
+    }
+
     func body(content: Content) -> some View {
-        if userCodeFlow?.usesNewFlow == true, !hostsUserCodeToolbar {
+        if userCodeFlow?.usesNewFlow == true || usesNewEnterCodeScreen, !hostsUserCodeToolbar {
             NavigationStack {
                 content
                     .userCodePage()

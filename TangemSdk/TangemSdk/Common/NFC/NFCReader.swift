@@ -335,13 +335,10 @@ extension NFCReader: CardReader {
                                 .eraseToAnyPublisher()
                         }
 
-                        switch error {
-                        case .userCancelled, .readerTransceiveErrorSessionInvalidated:
+                        if case .userCancelled = error {
                             return Just(.failure(error))
                                 .setFailureType(to: TangemSdkError.self)
                                 .eraseToAnyPublisher()
-                        default:
-                            break
                         }
 
                         guard retryOnFail else {

@@ -92,6 +92,9 @@
 "user_code_change_confirm_access_code_label" = "Confirm Access Code";
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
 "user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device ••%@";
+"user_code_request_subtitle" = "The code you created during wallet setup";
+"user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
+"user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";
 "view_delegate_scan_description" = "Поднесите карту или кольцо, как показано выше, и удерживайте до конца операции";
 "view_delegate_scan_description_format" = "Поднесите %@, как показано выше, и удерживайте до конца операции";
 "view_delegate_security_delay_description" = "Пожалуйста, удерживайте карту или кольцо до завершения операции";

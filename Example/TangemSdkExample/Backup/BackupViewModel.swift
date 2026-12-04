@@ -67,14 +67,16 @@ final class BackupViewModel: ObservableObject {
     }
 
     func setAccessCode() {
-        do {
-            try backupService?.setAccessCode(accessCode)
-            errorText = ""
-            UIApplication.shared.endEditing()
-        } catch {
-            errorText = "Error occurred: \(error)"
+        Task { @MainActor in
+            do {
+                try await backupService?.setAccessCode(accessCode)
+                errorText = ""
+                UIApplication.shared.endEditing()
+            } catch {
+                errorText = "Error occurred: \(error)"
+            }
+            syncState()
         }
-        syncState()
     }
 
     func setPasscode() {

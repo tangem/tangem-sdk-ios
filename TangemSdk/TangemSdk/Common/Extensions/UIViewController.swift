@@ -40,11 +40,14 @@ extension UIWindow {
 }
 
 extension UIApplication {
-    var topMostViewController: UIViewController? {
-        let scene = UIApplication.shared.connectedScenes
+    var foregroundKeyWindow: UIWindow? {
+        connectedScenes
             .filter { $0.activationState == .foregroundActive || $0.activationState == .foregroundInactive }
-            .first as? UIWindowScene
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
+    }
 
-        return scene?.keyWindow?.topmostViewController
+    var topMostViewController: UIViewController? {
+        foregroundKeyWindow?.topmostViewController
     }
 }

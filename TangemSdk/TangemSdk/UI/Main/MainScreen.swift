@@ -49,6 +49,15 @@ struct MainScreen: View {
                 .environment(\.userCodeFlow, request.userCodeFlow)
                 .transition(.opacity.animation(.easeInOut))
 
+            case .changeUserCodeSuccess(let request):
+                NavigationStack {
+                    ResetCodesSuccessView(request: request, screen: .changeUserCodeSuccess)
+                        .userCodePage()
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+                .environmentObject(style.withUserCodeDesign())
+                .transition(.opacity.animation(.easeInOut))
+
             case .empty:
                 EmptyView()
 

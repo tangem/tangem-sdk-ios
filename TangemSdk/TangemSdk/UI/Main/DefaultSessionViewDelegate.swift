@@ -40,6 +40,8 @@ final class DefaultSessionViewDelegate: BaseViewDelegate {
             request.cancel()
         case .welcomeBack(let request):
             request.cancel()
+        case .changeUserCodeSuccess(let request):
+            request.finish()
         default:
             break
         }

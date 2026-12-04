@@ -17,6 +17,7 @@ public enum TangemSdkIdentifier {
         case resetCodesScanConfirmationCard
         case resetCodesWriteResetCard
         case resetCodesSuccess
+        case changeUserCodeSuccess
     }
 
     public enum Button: Equatable, Sendable {

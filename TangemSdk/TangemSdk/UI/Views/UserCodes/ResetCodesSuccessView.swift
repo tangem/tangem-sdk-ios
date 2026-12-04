@@ -9,8 +9,8 @@
 import SwiftUI
 
 struct ResetCodesSuccessView: View {
-    let cardId: String?
-    let onFinish: () -> Void
+    let request: ResetCodesSuccessRequest
+    let screen: TangemSdkIdentifier.Screen
 
     @EnvironmentObject var style: TangemSdkStyle
 
@@ -35,17 +35,19 @@ struct ResetCodesSuccessView: View {
             )
         }
         .padding([.horizontal, .bottom])
+        .userCodeScreen(screen, flow: request.userCodeFlow)
     }
 
     private func finish() {
         guard !isFinished else { return }
 
         isFinished = true
-        onFinish()
+        request.userCodeFlow.deliver(.buttonTapped(.finish, screen: screen))
+        request.finish()
     }
 
     private var message: String {
-        guard let cardId, !cardId.isEmpty else {
+        guard let cardId = request.cardId, !cardId.isEmpty else {
             return "reset_codes_success_body".localized
         }
 
@@ -56,6 +58,11 @@ struct ResetCodesSuccessView: View {
 // MARK: - Previews
 
 #Preview {
-    ResetCodesSuccessView(cardId: "••0000", onFinish: {})
-        .environmentObject(TangemSdkStyle().withUserCodeDesign())
+    let userCodeFlow = UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: nil)
+
+    ResetCodesSuccessView(
+        request: ResetCodesSuccessRequest(cardId: "••0000", userCodeFlow: userCodeFlow) {},
+        screen: .resetCodesSuccess
+    )
+    .environmentObject(TangemSdkStyle().withUserCodeDesign())
 }

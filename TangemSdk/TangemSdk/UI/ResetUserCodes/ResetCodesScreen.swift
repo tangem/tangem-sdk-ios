@@ -83,13 +83,7 @@ struct ResetCodesScreen: View {
             .userCodeScreen(screen, flow: userCodeFlow)
 
         case .success(let request):
-            let screen = TangemSdkIdentifier.Screen.resetCodesSuccess
-
-            ResetCodesSuccessView(cardId: request.cardId, onFinish: {
-                userCodeFlow?.deliver(.buttonTapped(.finish, screen: screen))
-                request.finish()
-            })
-            .userCodeScreen(screen, flow: userCodeFlow)
+            ResetCodesSuccessView(request: request, screen: .resetCodesSuccess)
 
         case .empty:
             EmptyView()

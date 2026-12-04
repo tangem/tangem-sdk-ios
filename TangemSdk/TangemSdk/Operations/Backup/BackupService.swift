@@ -141,7 +141,7 @@ public class BackupService {
         }
     }
 
-    public func setAccessCode(_ code: String) throws {
+    public func setAccessCode(_ code: String) async throws {
         repo.data.accessCode = nil
         let code = code.trim()
 
@@ -165,6 +165,10 @@ public class BackupService {
 
         repo.data.accessCode = code.getSHA256()
         updateState()
+
+        if let cardId = repo.data.primaryCard?.cardId {
+            await AccessCodeSystemPasswordSaver().save(code, cardId: cardId, config: config)
+        }
     }
 
     public func setPasscode(_ code: String) throws {

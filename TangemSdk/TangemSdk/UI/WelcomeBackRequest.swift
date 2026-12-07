@@ -9,9 +9,12 @@
 import Foundation
 
 public final class WelcomeBackRequest {
+    let userCodeFlow: UserCodeFlow
+
     private var completion: CompletionResult<Void>?
 
-    init(completion: @escaping CompletionResult<Void>) {
+    init(userCodeFlow: UserCodeFlow, completion: @escaping CompletionResult<Void>) {
+        self.userCodeFlow = userCodeFlow
         self.completion = completion
     }
 

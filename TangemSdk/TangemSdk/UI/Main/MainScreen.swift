@@ -32,7 +32,7 @@ struct MainScreen: View {
                 requestCodeView(request: request)
 
             case .welcomeBack(let request):
-                WelcomeBackView { result in
+                WelcomeBackView(userCodeFlow: request.userCodeFlow) { result in
                     viewModel.handleWelcomeBackResult(request: request, result: result)
                 }
                 .transition(.opacity.animation(.easeInOut))
@@ -71,7 +71,7 @@ struct MainScreen: View {
     @ViewBuilder
     private func requestCodeView(request: UserCodeRequest) -> some View {
         if request.showWelcomeBackWarning {
-            WelcomeBackView { result in
+            WelcomeBackView(userCodeFlow: request.userCodeFlow) { result in
                 viewModel.handleWelcomeBackResult(request: request, result: result)
             }
             .transition(.opacity.animation(.easeInOut))

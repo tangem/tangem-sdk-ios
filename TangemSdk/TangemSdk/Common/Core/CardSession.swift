@@ -792,7 +792,8 @@ public class CardSession {
         Log.session("Request user code of type: \(type)")
         let cardId = environment.card?.cardId ?? cardId
         let showForgotButton = environment.card?.canResetPin ?? false
-        let formattedCardId = cardId.flatMap { CardIdFormatter(style: environment.config.cardIdDisplayFormat).string(from: $0) }
+        let cardIdFormatter = CardIdFormatter(style: environment.config.cardIdDisplayFormat)
+        let formattedCardId = cardId.flatMap { cardIdFormatter.string(from: $0) }
 
         let request = UserCodeRequest(
             type: type,

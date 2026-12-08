@@ -91,7 +91,10 @@
 "user_code_change_access_code_title" = "New Access Code";
 "user_code_change_confirm_access_code_label" = "Confirm Access Code";
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
-"user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device ••%@";
+"user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device %@";
+"user_code_request_subtitle" = "The code you created during wallet setup";
+"user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
+"user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";
 "view_delegate_scan_description" = "Піднесіть картку або кільце як показано вище, і утримуйте до кінця операції";
 "view_delegate_scan_description_format" = "Піднесіть %@, як показано вище, і утримуйте до кінця операції";
 "view_delegate_security_delay_description" = "Будь ласка, утримуйте картку або кільце до завершення операції";

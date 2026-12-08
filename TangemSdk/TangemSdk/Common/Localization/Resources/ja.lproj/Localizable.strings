@@ -91,7 +91,10 @@
 "user_code_change_access_code_title" = "New Access Code";
 "user_code_change_confirm_access_code_label" = "Confirm Access Code";
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
-"user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device ••%@";
+"user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device %@";
+"user_code_request_subtitle" = "The code you created during wallet setup";
+"user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
+"user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";
 "view_delegate_scan_description" = "上図のようにカードまたはリングをタップし、操作が終了するまで持ち続けます";
 "view_delegate_scan_description_format" = "上記のように%@タップし、操作が終了するまで押し続けます。";
 "view_delegate_security_delay_description" = "セキュリティを確保するため、操作が完了するまでカードまたはリングを持ち続けてください";

@@ -51,6 +51,7 @@ class MainTabViewModel: ObservableObject {
     @AppStorage("accessCodeRequestPolicy") var accessCodeRequestPolicy: AccessCodeRequestPolicy = .default
     @AppStorage("usesNewUserCodeFlow") var usesNewUserCodeFlow: Bool = false
     @AppStorage("showsResetCodesIntro") var showsResetCodesIntro: Bool = false
+    @AppStorage("usesNewEnterUserCodeScreen") var usesNewEnterUserCodeScreen: Bool = false
 
     private lazy var _tangemSdk: TangemSdk = {
         let sdk = TangemSdk(supportHandler: sdkHandler, analyticsHandler: sdkHandler)
@@ -69,6 +70,7 @@ class MainTabViewModel: ObservableObject {
         config.accessCodeRequestPolicy = accessCodeRequestPolicy
         config.usesNewUserCodeFlow = usesNewUserCodeFlow
         config.showsResetCodesIntro = showsResetCodesIntro
+        config.usesNewEnterUserCodeScreen = usesNewEnterUserCodeScreen
 
         var loggers: [TangemSdkLogger] = [ConsoleLogger()]
 

@@ -15,6 +15,7 @@ public class ResetCodesController {
     private let resetService: ResetPinService
     private let viewDelegate: ResetCodesViewDelegate
     private let userCodeFlow: UserCodeFlow
+    private let accessCodeSaver: AccessCodeSystemPasswordSaver
 
     private var bag = Set<AnyCancellable>()
     private var codeType: UserCodeType?
@@ -31,10 +32,16 @@ public class ResetCodesController {
         cardId.flatMap { CardIdFormatter(style: cardIdDisplayFormat).string(from: $0) }
     }
 
-    init(resetService: ResetPinService, viewDelegate: ResetCodesViewDelegate, userCodeFlow: UserCodeFlow) {
+    init(
+        resetService: ResetPinService,
+        viewDelegate: ResetCodesViewDelegate,
+        userCodeFlow: UserCodeFlow,
+        accessCodeSaver: AccessCodeSystemPasswordSaver
+    ) {
         self.resetService = resetService
         self.viewDelegate = viewDelegate
         self.userCodeFlow = userCodeFlow
+        self.accessCodeSaver = accessCodeSaver
         bind()
     }
 
@@ -84,7 +91,9 @@ public class ResetCodesController {
                     let onFinish: () -> Void = { [weak self] in self?.handleContinue(.success(false)) }
 
                     if showsNewScreens {
-                        let request = ResetCodesSuccessRequest(cardId: formattedCardId, userCodeFlow: userCodeFlow, completion: onFinish)
+                        let request = ResetCodesSuccessRequest(cardId: formattedCardId, userCodeFlow: userCodeFlow) { [weak self] in
+                            self?.saveNewAccessCodeAndFinish()
+                        }
                         viewDelegate.setState(.success(request))
                     } else {
                         viewDelegate.showAlert(newState.messageTitle, message: newState.messageBody, onContinue: onFinish)
@@ -104,6 +113,18 @@ public class ResetCodesController {
                 userCodeFlow.logFailure(error)
             }
             .store(in: &bag)
+    }
+
+    private func saveNewAccessCodeAndFinish() {
+        guard let cardId, !newCode.isEmpty else {
+            handleContinue(.success(false))
+            return
+        }
+
+        Task { @MainActor in
+            await self.accessCodeSaver.save(self.newCode, cardId: cardId)
+            self.handleContinue(.success(false))
+        }
     }
 
     private func makeRequest(for state: ResetPinService.State) -> ResetCodesRequest? {

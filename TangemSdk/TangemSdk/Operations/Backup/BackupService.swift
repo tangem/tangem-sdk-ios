@@ -167,7 +167,7 @@ public class BackupService {
         updateState()
 
         if let cardId = repo.data.primaryCard?.cardId {
-            await AccessCodeSystemPasswordSaver().save(code, cardId: cardId, config: config)
+            await AccessCodeSystemPasswordSaver(config: config).save(code, cardId: cardId)
         }
     }
 

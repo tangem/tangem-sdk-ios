@@ -14,12 +14,14 @@ struct FocusableTextField: View {
     let shouldBecomeFirstResponder: Bool
     let text: Binding<String>
     var onCommit: () -> Void = {}
+    var prompt: Text?
 
     @FocusState private var focusedField: Field?
     @StateObject private var model: FocusableTextFieldModel = .init()
 
     var body: some View {
-        SecureField("", text: text, onCommit: onCommit)
+        SecureField("", text: text, prompt: prompt)
+            .onSubmit(onCommit)
             .focused($focusedField, equals: .secure)
             .keyboardType(.default)
             .writingToolsBehaviorDisabled()
@@ -36,11 +38,13 @@ struct FocusableTextField: View {
     init(
         shouldBecomeFirstResponder: Bool,
         text: Binding<String>,
-        onCommit: @escaping () -> Void = {}
+        onCommit: @escaping () -> Void = {},
+        prompt: Text? = nil
     ) {
         self.shouldBecomeFirstResponder = shouldBecomeFirstResponder
         self.text = text
         self.onCommit = onCommit
+        self.prompt = prompt
     }
 }
 

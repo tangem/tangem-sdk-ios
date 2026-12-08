@@ -91,7 +91,10 @@
 "user_code_change_access_code_title" = "New Access Code";
 "user_code_change_confirm_access_code_label" = "Confirm Access Code";
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
-"user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device ••%@";
+"user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device %@";
+"user_code_request_subtitle" = "The code you created during wallet setup";
+"user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
+"user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";
 "view_delegate_scan_description" = "如上圖所示觸碰卡片或指環並保持位置直到操作結束";
 "view_delegate_scan_description_format" = "點選 %@ 如上所示，並保持此狀態直到操作完成";
 "view_delegate_security_delay_description" = "為確保安全，請保持卡片或指環位置直至操作完成";

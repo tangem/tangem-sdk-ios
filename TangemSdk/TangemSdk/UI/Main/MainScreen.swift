@@ -78,7 +78,7 @@ struct MainScreen: View {
         } else {
             EnterUserCodeView(
                 title: request.type.enterCodeTitle,
-                cardId: request.cardId ?? "",
+                subtitle: enterCodeSubtitle(for: request),
                 placeholder: request.type.name,
                 showForgotButton: request.showForgotButton,
                 completion: { result in
@@ -89,6 +89,18 @@ struct MainScreen: View {
             .userCodeScreen(.enterUserCode, flow: request.userCodeFlow)
             .transition(.opacity.animation(.easeInOut))
         }
+    }
+
+    private func enterCodeSubtitle(for request: UserCodeRequest) -> String {
+        guard request.userCodeFlow.usesNewEnterCodeScreen else {
+            return request.cardId ?? ""
+        }
+
+        guard let cardId = request.cardId else {
+            return "user_code_request_subtitle".localized
+        }
+
+        return "user_code_request_subtitle_with_card_format".localized(cardId)
     }
 
     @ViewBuilder

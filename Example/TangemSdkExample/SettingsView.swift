@@ -18,6 +18,7 @@ struct SettingsView: View {
     @AppStorage("accessCodeRequestPolicy") private var accessCodeRequestPolicy: AccessCodeRequestPolicy = .default
     @AppStorage("usesNewUserCodeFlow") private var usesNewUserCodeFlow: Bool = false
     @AppStorage("showsResetCodesIntro") private var showsResetCodesIntro: Bool = false
+    @AppStorage("usesNewEnterUserCodeScreen") private var usesNewEnterUserCodeScreen: Bool = false
 
     var body: some View {
         VStack {
@@ -34,6 +35,7 @@ struct SettingsView: View {
             Toggle("New user code design", isOn: $usesNewUserCodeFlow)
 
             Toggle("Forgot code intro", isOn: $showsResetCodesIntro)
+            Toggle("New enter code screen", isOn: $usesNewEnterUserCodeScreen)
 
             Text("Access code request policy")
                 .fontWeight(.bold)

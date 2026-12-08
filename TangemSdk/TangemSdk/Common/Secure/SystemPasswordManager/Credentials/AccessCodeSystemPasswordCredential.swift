@@ -18,15 +18,6 @@ struct AccessCodeSystemPasswordCredential: SystemPasswordCredential {
     }
 }
 
-// MARK: - Constants
-
-private extension AccessCodeSystemPasswordCredential {
-    enum Constants {
-        static let visibleCardIdDigits = 4
-        static let cardIdMask = "••"
-    }
-}
-
 // MARK: - Device
 
 extension AccessCodeSystemPasswordCredential {
@@ -40,8 +31,7 @@ extension AccessCodeSystemPasswordCredential {
         }
 
         fileprivate func makeUser() -> String {
-            let style = CardIdDisplayFormat.lastMasked(Constants.visibleCardIdDigits, mask: Constants.cardIdMask)
-            let maskedCardId = CardIdFormatter(style: style).string(from: cardId) ?? cardId
+            let maskedCardId = CardIdFormatter(style: .masked).string(from: cardId) ?? cardId
 
             return "\(kind.productName) \(maskedCardId)"
         }

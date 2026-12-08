@@ -17,6 +17,11 @@ extension UIColor {
         static let textSecondary = UIColor(light: 0x990F0F0F, dark: 0x99FFFFFF)
         static let textTertiary = UIColor(light: 0x660F0F0F, dark: 0x4DFFFFFF)
         static let textInversePrimary = UIColor(light: 0xFFFFFFFF, dark: 0xFF0F0F0F)
+        static let textStatusInfo = UIColor(light: 0xFF0090F9, dark: 0xFF109FF0)
+        static let bgStatusWarningSubtle = UIColor(light: 0xFFFEF5E5, dark: 0xFF3D2918)
+        static let iconStatusWarning = UIColor(light: 0xFFE68A03, dark: 0xFFEFA210)
+        static let borderTertiary = UIColor(light: 0x33000000, dark: 0x33FFFFFF)
+        static let borderStatusWarningSubtle = UIColor(light: 0xFFF7CA75, dark: 0xFF573414)
     }
 
     private convenience init(light: UInt32, dark: UInt32) {

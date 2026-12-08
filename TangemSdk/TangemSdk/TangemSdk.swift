@@ -877,6 +877,7 @@ extension TangemSdk {
             userCodeFlow: UserCodeFlow(
                 usesNewFlow: config.usesNewUserCodeFlow,
                 showsResetCodesIntro: config.showsResetCodesIntro,
+                usesNewEnterCodeScreen: config.usesNewEnterUserCodeScreen,
                 supportHandler: supportHandler,
                 analyticsHandler: analyticsHandler
             )

@@ -53,3 +53,7 @@ public struct CardIdFormatter {
         return chunks.reversed().joined(separator: nbsp)
     }
 }
+
+extension CardIdDisplayFormat {
+    static let masked = CardIdDisplayFormat.lastMasked(4, mask: "••")
+}

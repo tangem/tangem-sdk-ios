@@ -21,7 +21,8 @@ final class ResetCodesFlowTests: XCTestCase {
             let controller = ResetCodesController(
                 resetService: ResetPinService(config: Config()),
                 viewDelegate: viewDelegate,
-                userCodeFlow: flow
+                userCodeFlow: flow,
+                accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
             )
 
             controller.start(codeType: codeType, cardId: nil) { _ in }
@@ -68,7 +69,8 @@ final class ResetCodesFlowTests: XCTestCase {
         var controller: ResetCodesController? = ResetCodesController(
             resetService: ResetPinService(config: Config()),
             viewDelegate: viewDelegate,
-            userCodeFlow: makeNewFlow()
+            userCodeFlow: makeNewFlow(),
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
         )
         controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
 
@@ -206,6 +208,34 @@ final class ResetCodesFlowTests: XCTestCase {
         }
     }
 
+    func testFinishingTheSuccessScreenEndsTheFlowWithTheNewAccessCode() async {
+        let resetService = ScriptedResetPinService()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: makeNewFlow())
+        let completed = expectation(description: "Reset completed")
+        var result: Result<String, TangemSdkError>?
+        controller.start(codeType: .accessCode, cardId: "AB01000000045060") { flowResult in
+            result = flowResult
+            completed.fulfill()
+        }
+
+        guard case .requestCode(let codeRequest) = viewDelegate.states.first else {
+            return XCTFail("Expected a code request")
+        }
+        codeRequest.handle(.success("123456"))
+        resetService.states.send(.finished)
+
+        guard case .success(let successRequest) = viewDelegate.states.last else {
+            return XCTFail("Expected the success screen")
+        }
+        successRequest.finish()
+        await fulfillment(of: [completed], timeout: 2)
+
+        guard case .success("123456") = result else {
+            return XCTFail("Expected the flow to finish with the new access code")
+        }
+    }
+
     func testFinishedIsLoggedOnce() {
         let analytics = UserCodeHandlerMock()
         let flow = UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: analytics)
@@ -273,7 +303,8 @@ final class ResetCodesFlowTests: XCTestCase {
         var controller: ResetCodesController? = ResetCodesController(
             resetService: resetService!,
             viewDelegate: viewDelegate,
-            userCodeFlow: flow
+            userCodeFlow: flow,
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
         )
         controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
 
@@ -306,7 +337,8 @@ final class ResetCodesFlowTests: XCTestCase {
         var controller: ResetCodesController? = ResetCodesController(
             resetService: ResetPinService(config: Config()),
             viewDelegate: viewDelegate,
-            userCodeFlow: makeNewFlow(showsIntro: true)
+            userCodeFlow: makeNewFlow(showsIntro: true),
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
         )
         controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
 
@@ -329,7 +361,8 @@ final class ResetCodesFlowTests: XCTestCase {
         ResetCodesController(
             resetService: resetService,
             viewDelegate: viewDelegate,
-            userCodeFlow: flow
+            userCodeFlow: flow,
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
         )
     }
 

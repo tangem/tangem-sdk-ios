@@ -78,6 +78,8 @@ public struct Config {
 
     public var usesNewEnterUserCodeScreen: Bool = false
 
+    public var usesPasswordManager: Bool = true
+
     public var passwordManagerDomain: String?
 
     /// Development API toggle

@@ -93,7 +93,8 @@ struct EnterUserCodeView: View {
             shouldBecomeFirstResponder: true,
             text: $code,
             onCommit: onDone,
-            prompt: Text(placeholder).foregroundColor(Color(UIColor.UserCodeDesign.textTertiary))
+            prompt: Text(placeholder).foregroundColor(Color(UIColor.UserCodeDesign.textTertiary)),
+            allowsAutofill: userCodeFlow?.usesPasswordManager ?? true
         )
         .font(.subheadline)
         .tint(Color(UIColor.UserCodeDesign.textStatusInfo))

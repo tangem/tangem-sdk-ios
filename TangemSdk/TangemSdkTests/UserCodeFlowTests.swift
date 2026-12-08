@@ -98,15 +98,36 @@ final class UserCodeFlowTests: XCTestCase {
         ])
     }
 
-    func testOldFlowSendsNoEvents() {
+    func testEveryEventReachesTheHandlerWhateverTheFlow() {
         let handler = UserCodeHandlerMock()
         let flow = UserCodeFlow(usesNewFlow: false, showsResetCodesIntro: false, supportHandler: handler, analyticsHandler: handler)
 
         flow.deliverTap(for: Result<String, TangemSdkError>.success("code"), on: .enterUserCode)
         flow.deliver(.screenOpened(.enterUserCode))
+        flow.deliver(.screenOpened(.resetCodesIntro))
         flow.log(.resetCodesFinished)
 
-        XCTAssertTrue(handler.events.isEmpty)
+        XCTAssertEqual(handler.events, [
+            .buttonTapped(.continue, screen: .enterUserCode),
+            .screenOpened(.enterUserCode),
+            .screenOpened(.resetCodesIntro),
+            .resetCodesFinished,
+        ])
+    }
+
+    func testPasswordManagerIsPassedThroughAndOnByDefault() {
+        let flow = UserCodeFlow(
+            usesNewFlow: false,
+            showsResetCodesIntro: false,
+            usesNewEnterCodeScreen: true,
+            usesPasswordManager: false,
+            supportHandler: nil,
+            analyticsHandler: nil
+        )
+
+        XCTAssertFalse(flow.usesPasswordManager)
+        XCTAssertTrue(makeNewFlow(UserCodeHandlerMock()).usesPasswordManager)
+        XCTAssertTrue(Config().usesPasswordManager)
     }
 
     private func makeNewFlow(_ handler: UserCodeHandlerMock) -> UserCodeFlow {

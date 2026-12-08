@@ -13,6 +13,7 @@ final class UserCodeFlow {
     let usesNewFlow: Bool
     let showsResetCodesIntro: Bool
     let usesNewEnterCodeScreen: Bool
+    let usesPasswordManager: Bool
 
     var isSupportAvailable: Bool { supportHandler != nil }
 
@@ -23,12 +24,14 @@ final class UserCodeFlow {
         usesNewFlow: Bool,
         showsResetCodesIntro: Bool,
         usesNewEnterCodeScreen: Bool = false,
+        usesPasswordManager: Bool = true,
         supportHandler: TangemSdkSupportHandler?,
         analyticsHandler: TangemSdkAnalyticsHandler?
     ) {
         self.usesNewFlow = usesNewFlow
         self.showsResetCodesIntro = showsResetCodesIntro && usesNewFlow
         self.usesNewEnterCodeScreen = usesNewEnterCodeScreen
+        self.usesPasswordManager = usesPasswordManager
         self.supportHandler = supportHandler
         self.analyticsHandler = analyticsHandler
     }
@@ -57,8 +60,6 @@ final class UserCodeFlow {
     }
 
     func deliver(_ event: TangemSdkAnalyticsEvent) {
-        guard usesNewFlow else { return }
-
         analyticsHandler?.log(event)
     }
 

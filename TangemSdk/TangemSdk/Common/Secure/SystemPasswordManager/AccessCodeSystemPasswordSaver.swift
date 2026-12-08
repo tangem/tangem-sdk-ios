@@ -10,7 +10,7 @@ import Foundation
 
 struct AccessCodeSystemPasswordSaver {
     func save(_ accessCode: String, cardId: String, config: Config) async {
-        guard let domain = config.passwordManagerDomain else {
+        guard config.usesPasswordManager, let domain = config.passwordManagerDomain else {
             return
         }
 

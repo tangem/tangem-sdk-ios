@@ -29,7 +29,7 @@ final class WelcomeBackTests: XCTestCase {
         XCTAssertEqual(results, [true, false])
     }
 
-    func testOldFlowLogsNothingButStillCompletes() {
+    func testOldFlowAlsoHandsEveryButtonToTheHandlerAndCompletes() {
         let handler = UserCodeHandlerMock()
         var results: [Bool] = []
         let sut = makeView(usesNewFlow: false, handler: handler) { results.append((try? $0.get()) ?? false) }
@@ -38,7 +38,11 @@ final class WelcomeBackTests: XCTestCase {
         sut.newWallet()
         sut.close()
 
-        XCTAssertTrue(handler.events.isEmpty)
+        XCTAssertEqual(handler.events, [
+            .buttonTapped(.continue, screen: .alreadyActivated),
+            .buttonTapped(.newWallet, screen: .alreadyActivated),
+            .buttonTapped(.close, screen: .alreadyActivated),
+        ])
         XCTAssertEqual(results, [true, false])
     }
 

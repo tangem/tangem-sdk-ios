@@ -15,6 +15,7 @@ struct FocusableTextField: View {
     let text: Binding<String>
     var onCommit: () -> Void = {}
     var prompt: Text?
+    var allowsAutofill: Bool = true
 
     @FocusState private var focusedField: Field?
     @StateObject private var model: FocusableTextFieldModel = .init()
@@ -24,6 +25,7 @@ struct FocusableTextField: View {
             .onSubmit(onCommit)
             .focused($focusedField, equals: .secure)
             .keyboardType(.default)
+            .textContentType(allowsAutofill ? nil : .oneTimeCode)
             .writingToolsBehaviorDisabled()
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
@@ -39,12 +41,14 @@ struct FocusableTextField: View {
         shouldBecomeFirstResponder: Bool,
         text: Binding<String>,
         onCommit: @escaping () -> Void = {},
-        prompt: Text? = nil
+        prompt: Text? = nil,
+        allowsAutofill: Bool = true
     ) {
         self.shouldBecomeFirstResponder = shouldBecomeFirstResponder
         self.text = text
         self.onCommit = onCommit
         self.prompt = prompt
+        self.allowsAutofill = allowsAutofill
     }
 }
 

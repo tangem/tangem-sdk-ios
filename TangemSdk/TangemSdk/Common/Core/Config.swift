@@ -49,6 +49,10 @@ public struct Config {
     /// ScanTask or scanCard method in TangemSdk class will use this mode to attest the card
     public var attestationMode: AttestationTask.Mode = .normal
 
+    /// The longest time online card attestation during a scan may take, the network request included. When it runs out, the request is cancelled
+    /// and the card is treated as attested offline, the same as after a network error. `nil`, the default, sets no limit.
+    public var onlineAttestationTimeout: Duration?
+
     public var filter: CardFilter = .default
 
     public var style: TangemSdkStyle = .default
@@ -66,6 +70,17 @@ public struct Config {
 
     /// Localized reason for Touch ID. DO NOT leave it empty.
     public var biometricsLocalizedReason: String = "touch_id_localized_reason".localized
+
+    public var usesNewUserCodeFlow: Bool = false
+
+    /// Works only together with `usesNewUserCodeFlow`
+    public var showsResetCodesIntro: Bool = false
+
+    public var usesNewEnterUserCodeScreen: Bool = false
+
+    public var usesPasswordManager: Bool = true
+
+    public var passwordManagerDomain: String?
 
     /// Development API toggle
     public static var useDevApi: Bool = false

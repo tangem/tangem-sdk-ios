@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "reset_codes_success.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

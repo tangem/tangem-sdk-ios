@@ -66,7 +66,7 @@ struct ContentView: View {
         guard !backupViewModel.isSetUp else { return }
 
         let sdk = mainViewModel.configuredSdk
-        let service = BackupService(sdk: sdk, networkService: .init(session: .shared, additionalHeaders: [:]))
+        let service = BackupService(sdk: sdk, networkService: NetworkService(session: .shared, additionalHeaders: [:]))
         backupViewModel.setup(backupService: service)
     }
 

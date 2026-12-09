@@ -8,7 +8,40 @@
 import SwiftUI
 
 struct WelcomeBackView: View {
+    let userCodeFlow: UserCodeFlow
     let completion: CompletionResult<Bool>
+
+    var body: some View {
+        WelcomeBackContent(usesNewFlow: userCodeFlow.usesNewFlow, onNewWallet: newWallet, onConfirm: confirm)
+            .userCodeToolbar(onClose: close)
+            .userCodeScreen(.alreadyActivated, flow: userCodeFlow)
+    }
+
+    func confirm() {
+        deliverTap(.continue)
+        completion(.success(true))
+    }
+
+    func close() {
+        deliverTap(.close)
+        completion(.success(false))
+    }
+
+    func newWallet() {
+        deliverTap(.newWallet)
+    }
+
+    private func deliverTap(_ button: TangemSdkIdentifier.Button) {
+        userCodeFlow.deliver(.buttonTapped(button, screen: .alreadyActivated))
+    }
+}
+
+// MARK: - WelcomeBackContent
+
+private struct WelcomeBackContent: View {
+    let usesNewFlow: Bool
+    let onNewWallet: () -> Void
+    let onConfirm: () -> Void
 
     @EnvironmentObject var style: TangemSdkStyle
     @State private var showSafari = false
@@ -17,7 +50,7 @@ struct WelcomeBackView: View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 20) {
                 circleIcon
-                    .padding(.top, 68)
+                    .padding(.top, usesNewFlow ? 12 : 68)
 
                 VStack(spacing: 32) {
                     VStack(spacing: 12) {
@@ -33,8 +66,11 @@ struct WelcomeBackView: View {
                             .padding(.horizontal, 32)
                     }
 
-                    WalletAlreadyActivatedNoticeView { showSafari = true }
-                        .padding(.horizontal, 16)
+                    WalletAlreadyActivatedNoticeView {
+                        onNewWallet()
+                        showSafari = true
+                    }
+                    .padding(.horizontal, 16)
                 }
             }
         }
@@ -64,15 +100,11 @@ struct WelcomeBackView: View {
             .background(Color(uiColor: UIColor.LightPalette.warningBackground).opacity(0.2))
             .clipShape(Circle())
     }
-
-    private func onConfirm() {
-        completion(.success(true))
-    }
 }
 
 // MARK: - Constants
 
-private extension WelcomeBackView {
+private extension WelcomeBackContent {
     enum Constants {
         static var preactivatedWalletsURL: URL? {
             let utmCampaignValue = "articles-sdk-\(Locale.appLanguageCode)"
@@ -95,7 +127,18 @@ private extension WelcomeBackView {
 
 // MARK: - Previews
 
-#Preview {
-    WelcomeBackView { _ in }
-        .environmentObject(TangemSdkStyle())
+#Preview("New flow") {
+    WelcomeBackView(
+        userCodeFlow: UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: nil),
+        completion: { _ in }
+    )
+    .environmentObject(TangemSdkStyle())
+}
+
+#Preview("Old flow") {
+    WelcomeBackView(
+        userCodeFlow: UserCodeFlow(usesNewFlow: false, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: nil),
+        completion: { _ in }
+    )
+    .environmentObject(TangemSdkStyle())
 }

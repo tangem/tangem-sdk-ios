@@ -8,7 +8,7 @@
 
 import Foundation
 
-public class NetworkService {
+public class NetworkService: NetworkServiceProtocol {
     private let session: URLSession
     private let additionalHeaders: [String: String]
 
@@ -21,7 +21,9 @@ public class NetworkService {
         Log.debug("NetworkService deinit")
     }
 
-    private func prepareRequest(from endpoint: NetworkEndpoint) -> URLRequest? {
+    /// Builds the request for an endpoint: its URL with the query, method, body and headers, plus the additional headers
+    /// this service was created with. Returns `nil` when the endpoint's URL is invalid.
+    public func prepareRequest(from endpoint: NetworkEndpoint) -> URLRequest? {
         guard var urlComponents = URLComponents(string: endpoint.baseUrl + endpoint.path) else {
             return nil
         }
@@ -54,8 +56,8 @@ public class NetworkService {
 
 // MARK: - async/await
 
-extension NetworkService {
-    public func request<T: Decodable>(_ endpoint: NetworkEndpoint) async throws(NetworkServiceError) -> T {
+public extension NetworkService {
+    func request<T: Decodable>(_ endpoint: NetworkEndpoint) async throws(NetworkServiceError) -> T {
         guard let request = prepareRequest(from: endpoint) else {
             throw NetworkServiceError.failedToMakeRequest
         }
@@ -83,11 +85,14 @@ extension NetworkService {
 
 // MARK: - Helpers
 
-private extension NetworkService {
+public extension NetworkService {
+    /// Keeps a `NetworkServiceError` as it is and wraps any other error in `NetworkServiceError.urlSessionError`.
     static func mapError(_ error: Error) -> NetworkServiceError {
         return error as? NetworkServiceError ?? NetworkServiceError.urlSessionError(error)
     }
 
+    /// Returns the body of a 2xx response. Throws `NetworkServiceError.emptyResponse` for a response that isn't HTTP,
+    /// and `NetworkServiceError.statusCode` with the status code and body for any status outside 2xx.
     static func mapResponseData(data: Data, response: URLResponse) throws -> Data {
         Log.network("response: \(response)")
 

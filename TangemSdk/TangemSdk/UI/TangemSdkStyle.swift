@@ -120,3 +120,21 @@ public extension TangemSdkStyle {
         case image(uiImage: UIImage, verticalOffset: Double)
     }
 }
+
+extension TangemSdkStyle {
+    func withUserCodeDesign() -> TangemSdkStyle {
+        let style = TangemSdkStyle()
+        style.textSizes = textSizes
+        style.indicatorWidth = indicatorWidth
+        style.scanTagImage = scanTagImage
+        style.colors = colors
+        style.colors.secondaryText = Color(UIColor.UserCodeDesign.textSecondary)
+        style.colors.buttonColors = ButtonColors(
+            foregroundColor: Color(UIColor.UserCodeDesign.textInversePrimary),
+            backgroundColor: Color(UIColor.UserCodeDesign.bgInverse),
+            disabledForegroundColor: Color(UIColor.UserCodeDesign.textTertiary),
+            disabledBackgroundColor: Color(UIColor.UserCodeDesign.bgTransparentSecondary)
+        )
+        return style
+    }
+}

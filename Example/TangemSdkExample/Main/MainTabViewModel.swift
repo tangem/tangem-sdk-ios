@@ -49,14 +49,18 @@ class MainTabViewModel: ObservableObject {
     @AppStorage("extendedBackup") private var extendedBackup: Bool = false
     @AppStorage("isDevelopmentMode") var isDevelopmentMode: Bool = false
     @AppStorage("accessCodeRequestPolicy") var accessCodeRequestPolicy: AccessCodeRequestPolicy = .default
+    @AppStorage("usesNewUserCodeFlow") var usesNewUserCodeFlow: Bool = false
+    @AppStorage("showsResetCodesIntro") var showsResetCodesIntro: Bool = false
+    @AppStorage("usesNewEnterUserCodeScreen") var usesNewEnterUserCodeScreen: Bool = false
 
     private lazy var _tangemSdk: TangemSdk = {
-        let sdk = TangemSdk()
-        sdk.initializeJSONRPC(networkService: .init(session: .shared, additionalHeaders: [:]))
+        let sdk = TangemSdk(supportHandler: sdkHandler, analyticsHandler: sdkHandler)
+        sdk.initializeJSONRPC(networkService: NetworkService(session: .shared, additionalHeaders: [:]))
         return sdk
     }()
 
     private lazy var logger: DebugLogger = .init()
+    private let sdkHandler = ExampleTangemSdkHandler()
 
     var configuredSdk: TangemSdk {
         var config = Config()
@@ -64,6 +68,9 @@ class MainTabViewModel: ObservableObject {
         config.handleErrors = handleErrors
         config.filter.allowedCardTypes = FirmwareVersion.FirmwareType.allCases
         config.accessCodeRequestPolicy = accessCodeRequestPolicy
+        config.usesNewUserCodeFlow = usesNewUserCodeFlow
+        config.showsResetCodesIntro = showsResetCodesIntro
+        config.usesNewEnterUserCodeScreen = usesNewEnterUserCodeScreen
 
         var loggers: [TangemSdkLogger] = [ConsoleLogger()]
 
@@ -98,6 +105,10 @@ class MainTabViewModel: ObservableObject {
     private var bag: Set<AnyCancellable> = []
 
     init() {
+        sdkHandler.onMessage = { [weak self] message in
+            self?.logText += "\n\(message)"
+        }
+
         logger
             .logsPublisher
             .debounce(for: 1, scheduler: DispatchQueue.global())
@@ -246,7 +257,7 @@ extension MainTabViewModel {
 
 extension MainTabViewModel {
     func scan() {
-        configuredSdk.scanCard(initialMessage: Message(header: "Scan Card", body: "Tap Tangem Card to learn more"), networkService: .init(session: .shared, additionalHeaders: [:])) { result in
+        configuredSdk.scanCard(initialMessage: Message(header: "Scan Card", body: "Tap Tangem Card to learn more"), networkService: NetworkService(session: .shared, additionalHeaders: [:])) { result in
             if case .success(let card) = result {
                 self.card = card
                 self.curve = card.supportedCurves[0]
@@ -258,7 +269,7 @@ extension MainTabViewModel {
     }
 
     func loadArtworks(for card: Card) {
-        let provider = CardArtworksProviderFactory(networkService: .init(session: .shared, additionalHeaders: [:])).makeArtworksProvider(for: card)
+        let provider = CardArtworksProviderFactory(networkService: NetworkService(session: .shared, additionalHeaders: [:])).makeArtworksProvider(for: card)
         Task {
             let artworks = try await provider.loadArtworks()
             await MainActor.run {
@@ -269,7 +280,7 @@ extension MainTabViewModel {
     }
 
     func attest() {
-        configuredSdk.startSession(with: AttestationTask(mode: attestationMode, networkService: .init(session: .shared, additionalHeaders: [:])), completion: handleCompletion)
+        configuredSdk.startSession(with: AttestationTask(mode: attestationMode, networkService: NetworkService(session: .shared, additionalHeaders: [:])), completion: handleCompletion)
     }
 
     func attestCard() {
@@ -489,7 +500,7 @@ extension MainTabViewModel {
                 return
             }
 
-            let scan = ScanTask(networkService: .init(session: .shared, additionalHeaders: [:]))
+            let scan = ScanTask(networkService: NetworkService(session: .shared, additionalHeaders: [:]))
             scan.run(in: session) { result in
                 switch result {
                 case .success:

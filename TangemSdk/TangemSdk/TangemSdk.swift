@@ -17,6 +17,9 @@ public final class TangemSdk {
 
     private let reader: CardReader
     private let viewDelegate: SessionViewDelegate
+    private let viewDelegateFactory: ViewDelegateFactory
+    private let supportHandler: TangemSdkSupportHandler?
+    private let analyticsHandler: TangemSdkAnalyticsHandler?
     private let terminalKeysService = TerminalKeysService()
     private var cardSession: CardSession?
     private var jsonConverter: JSONRPCConverter?
@@ -25,19 +28,27 @@ public final class TangemSdk {
     /// - Parameters:
     ///   - cardReader: An interface that is responsible for NFC connection and transfer of data to and from the Tangem Card.
     ///   If nil, its default implementation will be used
-    ///   - viewDelegate:  An interface that allows interaction with users and shows relevant UI.
+    ///   - viewDelegateFactory:  Creates the interfaces that allow interaction with users and show relevant UI.
     ///   If nil, its default implementation will be used
     ///   - config: Allows to change a number of parameters for communication with Tangem cards.
     ///   Do not change the default values unless you know what you are doing.
+    ///   - supportHandler: Opens support from the user code screens
+    ///   - analyticsHandler: Receives the user code screens events
     public init(
         cardReader: CardReader? = nil,
-        viewDelegate: SessionViewDelegate? = nil,
-        config: Config = Config()
+        viewDelegateFactory: ViewDelegateFactory? = nil,
+        config: Config = Config(),
+        supportHandler: TangemSdkSupportHandler? = nil,
+        analyticsHandler: TangemSdkAnalyticsHandler? = nil
     ) {
         let reader = cardReader ?? NFCReader()
+        let viewDelegateFactory = viewDelegateFactory ?? DefaultViewDelegateFactory(style: config.style)
         self.reader = reader
-        self.viewDelegate = viewDelegate ?? DefaultSessionViewDelegate(reader: reader, style: config.style)
+        viewDelegate = viewDelegateFactory.makeSessionViewDelegate(reader: reader)
+        self.viewDelegateFactory = viewDelegateFactory
         self.config = config
+        self.supportHandler = supportHandler
+        self.analyticsHandler = analyticsHandler
     }
 
     deinit {
@@ -45,8 +56,8 @@ public final class TangemSdk {
     }
 
     /// Initialize JSONRPC functionality
-    /// - Parameter networkService: A service that conforms to `NetworkService` and is used for network communication.
-    public func initializeJSONRPC(networkService: NetworkService) {
+    /// - Parameter networkService: A service that conforms to `NetworkServiceProtocol` and is used for network communication.
+    public func initializeJSONRPC(networkService: NetworkServiceProtocol) {
         jsonConverter = JSONRPCConverter.makeDefaultConverter(networkService: networkService)
     }
 
@@ -81,7 +92,7 @@ public extension TangemSdk {
     ///   - completion: Returns `Swift.Result<Card,TangemSdkError>`
     func scanCard(
         initialMessage: Message? = nil,
-        networkService: NetworkService,
+        networkService: NetworkServiceProtocol,
         completion: @escaping CompletionResult<Card>
     ) {
         startSession(with: ScanTask(networkService: networkService), cardId: nil, initialMessage: initialMessage, completion: completion)
@@ -860,7 +871,18 @@ extension TangemSdk {
         initialMessage: Message?,
         accessCode: String? = nil
     ) -> CardSession {
-        var env = SessionEnvironment(config: config, terminalKeysService: terminalKeysService)
+        var env = SessionEnvironment(
+            config: config,
+            terminalKeysService: terminalKeysService,
+            userCodeFlow: UserCodeFlow(
+                usesNewFlow: config.usesNewUserCodeFlow,
+                showsResetCodesIntro: config.showsResetCodesIntro,
+                usesNewEnterCodeScreen: config.usesNewEnterUserCodeScreen,
+                usesPasswordManager: config.usesPasswordManager,
+                supportHandler: supportHandler,
+                analyticsHandler: analyticsHandler
+            )
+        )
 
         if let accessCode = accessCode {
             env.accessCode = .init(.accessCode, stringValue: accessCode)
@@ -872,6 +894,7 @@ extension TangemSdk {
             initialMessage: initialMessage,
             cardReader: reader,
             viewDelegate: viewDelegate,
+            viewDelegateFactory: viewDelegateFactory,
             jsonConverter: jsonConverter,
             accessCodeRepository: makeAccessCodeRepository(with: config),
             cardAccessTokensRepository: makeCardAccessTokensRepository(with: config)

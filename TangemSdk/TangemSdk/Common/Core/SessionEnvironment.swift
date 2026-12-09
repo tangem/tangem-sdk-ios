@@ -34,6 +34,8 @@ public struct SessionEnvironment {
 
     var passcode: UserCode = .init(.passcode)
 
+    let userCodeFlow: UserCodeFlow
+
     var legacyMode: Bool { config.legacyMode ?? NFCUtils.isPoorNfcQualityDevice }
 
     /// Keys for Linked Terminal feature
@@ -45,9 +47,10 @@ public struct SessionEnvironment {
         return nil
     }
 
-    init(config: Config = Config(), terminalKeysService: TerminalKeysService? = nil) {
+    init(config: Config = Config(), terminalKeysService: TerminalKeysService? = nil, userCodeFlow: UserCodeFlow) {
         self.config = config
         self.terminalKeysService = terminalKeysService
+        self.userCodeFlow = userCodeFlow
     }
 
     mutating func reset() {

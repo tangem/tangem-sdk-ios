@@ -14,13 +14,16 @@ public class SetUserCodeCommand: Command {
     var cardSessionEncryption: CardSessionEncryption { .secureChannelWithPIN }
 
     private var codes: [UserCodeType: UserCodeAction] = [:]
+    private var showsSuccess = false
 
     /// Change access code only. Passcode will be remain the same
     /// - Parameters:
     ///   - accessCode: If nil, user will be prompted to enter the code
-    public init(accessCode: String?) {
+    ///   - showsSuccess: If true, the new user code flow shows the success screen after the code is set
+    public init(accessCode: String?, showsSuccess: Bool = false) {
         codes[.accessCode] = accessCode.map { .stringValue($0.trim()) } ?? .request
         codes[.passcode] = .notChange
+        self.showsSuccess = showsSuccess
     }
 
     /// Change  passcode only. Access code will be remain the same
@@ -128,11 +131,31 @@ public class SetUserCodeCommand: Command {
                     session.environment.passcode = UserCode(.passcode, value: passcodeValue)
                 }
 
-                completion(.success(response))
+                if self.shouldShowSuccess(in: session.environment.userCodeFlow) {
+                    self.showSuccess(in: session) { completion(.success(response)) }
+                } else {
+                    completion(.success(response))
+                }
             case .failure(let error):
                 completion(.failure(error))
             }
         }
+    }
+
+    private func showSuccess(in session: CardSession, onFinish: @escaping () -> Void) {
+        let request = ResetCodesSuccessRequest(
+            cardId: formattedCardId(in: session),
+            userCodeFlow: session.environment.userCodeFlow,
+            completion: onFinish
+        )
+
+        session.saveAccessCodeIfNeeded()
+        session.pause(message: "nfc_alert_default_done".localized)
+        session.viewDelegate.setState(.changeUserCodeSuccess(request))
+    }
+
+    private func formattedCardId(in session: CardSession) -> String? {
+        session.cardId.flatMap { CardIdFormatter(style: session.environment.config.cardIdDisplayFormat).string(from: $0) }
     }
 
     private func isCodeAllowed(_ type: UserCodeType) -> Bool {
@@ -156,6 +179,10 @@ public class SetUserCodeCommand: Command {
         }
 
         return true
+    }
+
+    func shouldShowSuccess(in userCodeFlow: UserCodeFlow) -> Bool {
+        showsSuccess && userCodeFlow.usesNewFlow
     }
 
     func serialize(with environment: SessionEnvironment) throws -> CommandApdu {
@@ -226,9 +253,7 @@ public class SetUserCodeCommand: Command {
             return
         }
 
-        let formattedCid = session.cardId.flatMap { CardIdFormatter(style: session.environment.config.cardIdDisplayFormat).string(from: $0) }
-
-        let request = UserCodeRequest(type: type, cardId: formattedCid) { result in
+        let request = UserCodeRequest(type: type, cardId: formattedCardId(in: session), userCodeFlow: session.environment.userCodeFlow) { result in
             switch result {
             case .success(let code):
                 self.codes[type] = .stringValue(code)

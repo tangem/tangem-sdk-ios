@@ -173,7 +173,7 @@ final class PreflightReadTask: CardSessionRunnable {
         Log.session("Request the welcome back confirmation")
         session.pause()
 
-        let request = WelcomeBackRequest { result in
+        let request = WelcomeBackRequest(userCodeFlow: session.environment.userCodeFlow) { result in
             switch result {
             case .success:
                 session.viewDelegate.setState(.default)

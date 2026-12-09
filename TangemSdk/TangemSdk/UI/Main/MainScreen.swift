@@ -32,7 +32,7 @@ struct MainScreen: View {
                 requestCodeView(request: request)
 
             case .welcomeBack(let request):
-                WelcomeBackView { result in
+                WelcomeBackView(userCodeFlow: request.userCodeFlow) { result in
                     viewModel.handleWelcomeBackResult(request: request, result: result)
                 }
                 .transition(.opacity.animation(.easeInOut))
@@ -46,6 +46,16 @@ struct MainScreen: View {
                     confirmationPlaceholder: request.type.confirmCodeTitle,
                     completion: request.handle
                 )
+                .environment(\.userCodeFlow, request.userCodeFlow)
+                .transition(.opacity.animation(.easeInOut))
+
+            case .changeUserCodeSuccess(let request):
+                NavigationStack {
+                    ResetCodesSuccessView(request: request, screen: .changeUserCodeSuccess)
+                        .userCodePage()
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+                .environmentObject(style.withUserCodeDesign())
                 .transition(.opacity.animation(.easeInOut))
 
             case .empty:
@@ -61,20 +71,36 @@ struct MainScreen: View {
     @ViewBuilder
     private func requestCodeView(request: UserCodeRequest) -> some View {
         if request.showWelcomeBackWarning {
-            WelcomeBackView { result in
+            WelcomeBackView(userCodeFlow: request.userCodeFlow) { result in
                 viewModel.handleWelcomeBackResult(request: request, result: result)
             }
             .transition(.opacity.animation(.easeInOut))
         } else {
             EnterUserCodeView(
                 title: request.type.enterCodeTitle,
-                cardId: request.cardId ?? "",
+                subtitle: enterCodeSubtitle(for: request),
                 placeholder: request.type.name,
                 showForgotButton: request.showForgotButton,
-                completion: request.handle
+                completion: { result in
+                    request.userCodeFlow.deliverTap(for: result, on: .enterUserCode)
+                    request.handle(result)
+                }
             )
+            .userCodeScreen(.enterUserCode, flow: request.userCodeFlow)
             .transition(.opacity.animation(.easeInOut))
         }
+    }
+
+    private func enterCodeSubtitle(for request: UserCodeRequest) -> String {
+        guard request.userCodeFlow.usesNewEnterCodeScreen else {
+            return request.cardId ?? ""
+        }
+
+        guard let cardId = request.cardId else {
+            return "user_code_request_subtitle".localized
+        }
+
+        return "user_code_request_subtitle_with_card_format".localized(cardId)
     }
 
     @ViewBuilder

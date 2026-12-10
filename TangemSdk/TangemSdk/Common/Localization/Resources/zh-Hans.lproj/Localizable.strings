@@ -23,6 +23,7 @@
 "common_create" = "Create";
 "common_error" = "错误";
 "common_finish" = "Finish";
+"common_got_it" = "Got it";
 "common_ok" = "好的";
 "common_retry" = "重试";
 "common_ring" = "指环";
@@ -64,6 +65,7 @@
 "pin_reset_code_format" = "重置 %@";
 "pin_set_code_confirm_format" = "确认 %@";
 "pin_set_code_format" = "设置 %@";
+"reset_codes_backup_device" = "Backup device";
 "reset_codes_btn_forgot_your_code" = "忘记您的密码？";
 "reset_codes_current_card" = "当前卡片";
 "reset_codes_intro_assets_body" = "It's just a change of your access code";
@@ -77,6 +79,13 @@
 "reset_codes_message_body_restore_final" = "再次轻触要恢复访问码的卡片";
 "reset_codes_message_title_backup" = "轻触备份卡片或指环";
 "reset_codes_message_title_restore" = "轻触要恢复的卡片或指环";
+"reset_codes_prepare_backup_message" = "This is required for security verification to confirm that you own this wallet";
+"reset_codes_prepare_backup_title" = "Prepare any other backup device from set";
+"reset_codes_prepare_device_again_title" = "Prepare your device again";
+"reset_codes_prepare_device_again_title_format" = "Prepare your device %@ again";
+"reset_codes_prepare_device_message" = "The process of password reset will start from this card";
+"reset_codes_prepare_device_title" = "Prepare your device";
+"reset_codes_prepare_device_title_format" = "Prepare your device %@";
 "reset_codes_scan_confirmation_card" = "扫描另一张已关联的卡片或指环";
 "reset_codes_scan_first_card" = "扫描您要重置 %@的卡片";
 "reset_codes_scan_to_reset" = "扫描卡片或指环以重置用户代码";
@@ -84,6 +93,8 @@
 "reset_codes_success_body_format" = "The new code will only apply to your device %@. You can change it on your other devices later in Settings.";
 "reset_codes_success_message" = "代码重置成功";
 "reset_codes_success_title" = "New Access Code is set";
+"reset_codes_unavailable_message" = "You have disabled this option for your device";
+"reset_codes_unavailable_title" = "Unable to restore the access code";
 "sign_multiple_chunks_part" = "签署第 %1$li 部分，共 %2$li";
 "tangem_never_pregenerate_access_code_alert" = "Tangem 从不出售带有预先生成访问码的钱包。";
 "tangem_never_pregenerate_code_alert" = "Tangem 从不出售带有预先生成访问码的钱包。";
@@ -92,6 +103,8 @@
 "user_code_change_confirm_access_code_label" = "Confirm Access Code";
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
 "user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device %@";
+"user_code_edge_spaces_warning" = "Your access code starts or ends with a space. Make sure to include it when entering your access code";
+"user_code_edge_spaces_wrong_code_hint" = "Spaces at the start or end of access codes set before this update weren't saved. If your code was set earlier, try entering it without them.";
 "user_code_request_subtitle" = "The code you created during wallet setup";
 "user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
 "user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";

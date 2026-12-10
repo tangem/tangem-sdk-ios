@@ -13,6 +13,7 @@ struct ResetUserCodesView: View {
     let title: String
     let cardId: String
     let card: CardType
+    let backupCardName: String
     let messageTitle: String
     let messageBody: String
     let completion: CompletionResult<Bool>
@@ -104,7 +105,7 @@ struct ResetUserCodesView: View {
             .init(
                 cardColor: Color(UIColor.systemGray5),
                 starsColor: .gray,
-                name: "reset_codes_linked_card".localized,
+                name: backupCardName,
                 badgeBackground: .gray.opacity(0.25),
                 badgeForeground: .gray
             ),
@@ -144,6 +145,7 @@ struct ResetUserCodesView: View {
             title: "Reset access code",
             cardId: "Card 0000 1111 2222 3333 444",
             card: .origin,
+            backupCardName: "Linked card",
             messageTitle: "Tap the card you want to restore",
             messageBody: "First, prepare the card for restore process.",
             completion: { _ in }
@@ -153,6 +155,7 @@ struct ResetUserCodesView: View {
             title: "Reset access code",
             cardId: "Card 0000 1111 2222 3333 444",
             card: .backup,
+            backupCardName: "Linked card",
             messageTitle: "Tap the card you want to restore",
             messageBody: "First, prepare the card for restore process.",
             completion: { _ in }

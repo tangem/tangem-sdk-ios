@@ -23,6 +23,7 @@
 "common_create" = "Create";
 "common_error" = "Помилка";
 "common_finish" = "Finish";
+"common_got_it" = "Got it";
 "common_ok" = "OK";
 "common_retry" = "Повторити";
 "common_ring" = "кільце";
@@ -64,6 +65,7 @@
 "pin_reset_code_format" = "Скинути %@";
 "pin_set_code_confirm_format" = "Підтвердити %@";
 "pin_set_code_format" = "Встановити %@";
+"reset_codes_backup_device" = "Backup device";
 "reset_codes_btn_forgot_your_code" = "Забули код?";
 "reset_codes_current_card" = "Поточна картка";
 "reset_codes_intro_assets_body" = "It's just a change of your access code";
@@ -77,6 +79,13 @@
 "reset_codes_message_body_restore_final" = "Знову прикладіть картку, на якій потрібно відновити код доступу";
 "reset_codes_message_title_backup" = "Прикладіть резервну картку або кільце";
 "reset_codes_message_title_restore" = "Відскануйте картку або кільце яку потрібно відновити";
+"reset_codes_prepare_backup_message" = "This is required for security verification to confirm that you own this wallet";
+"reset_codes_prepare_backup_title" = "Prepare any other backup device from set";
+"reset_codes_prepare_device_again_title" = "Prepare your device again";
+"reset_codes_prepare_device_again_title_format" = "Prepare your device %@ again";
+"reset_codes_prepare_device_message" = "The process of password reset will start from this card";
+"reset_codes_prepare_device_title" = "Prepare your device";
+"reset_codes_prepare_device_title_format" = "Prepare your device %@";
 "reset_codes_scan_confirmation_card" = "Відскануйте іншу пов'язану картку або кільце";
 "reset_codes_scan_first_card" = "Відскануйте картку, на якій потрібно скинути %@";
 "reset_codes_scan_to_reset" = "Відскануйте картку або кільце щоб скинути код";
@@ -84,6 +93,8 @@
 "reset_codes_success_body_format" = "The new code will only apply to your device %@. You can change it on your other devices later in Settings.";
 "reset_codes_success_message" = "Код успішно скинуто";
 "reset_codes_success_title" = "New Access Code is set";
+"reset_codes_unavailable_message" = "You have disabled this option for your device";
+"reset_codes_unavailable_title" = "Unable to restore the access code";
 "sign_multiple_chunks_part" = "Підпис частини %1$li з %2$li";
 "tangem_never_pregenerate_access_code_alert" = "Tangem ніколи не продає гаманці з попередньо згенерованим кодом доступу";
 "tangem_never_pregenerate_code_alert" = "Tangem ніколи не продає гаманці разом з кодом доступу";
@@ -92,6 +103,8 @@
 "user_code_change_confirm_access_code_label" = "Confirm Access Code";
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
 "user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device %@";
+"user_code_edge_spaces_warning" = "Your access code starts or ends with a space. Make sure to include it when entering your access code";
+"user_code_edge_spaces_wrong_code_hint" = "Spaces at the start or end of access codes set before this update weren't saved. If your code was set earlier, try entering it without them.";
 "user_code_request_subtitle" = "The code you created during wallet setup";
 "user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
 "user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";

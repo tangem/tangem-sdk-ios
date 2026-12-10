@@ -140,6 +140,10 @@ extension Command {
                     do {
                         session.releaseTag()
 
+                        if let card = session.environment.card, card.firmwareVersion < .v8 {
+                            session.environment.userCodeFlow.analytics.logAcceptedAccessCode()
+                        }
+
                         if let packetCounter = session.secureChannelSession?.packetCounter {
                             Log.session("Current packet counter is \(packetCounter)")
                         }

@@ -92,7 +92,7 @@ public extension TangemSdk {
 /// A nonisolated async function does not inherit the caller's executor, so the session would otherwise start on
 /// the cooperative pool, while `TangemSdk` keeps its session state unsynchronized and drives the UI from here.
 /// The inline branch keeps the call in place once `nonisolated(nonsending)` makes that inheritance the default.
-private func runOnMainThread(_ block: @escaping () -> Void) {
+func runOnMainThread(_ block: @escaping () -> Void) {
     if Thread.isMainThread {
         block()
     } else {

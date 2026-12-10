@@ -42,7 +42,7 @@ struct ResetCodesSuccessView: View {
         guard !isFinished else { return }
 
         isFinished = true
-        request.userCodeFlow.deliver(.buttonTapped(.finish, screen: screen))
+        request.userCodeFlow.analytics.deliver(.buttonTapped(.finish, screen: screen))
         request.finish()
     }
 

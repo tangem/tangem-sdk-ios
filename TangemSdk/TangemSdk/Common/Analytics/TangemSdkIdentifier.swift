@@ -17,6 +17,7 @@ public enum TangemSdkIdentifier {
         case resetCodesScanConfirmationCard
         case resetCodesWriteResetCard
         case resetCodesSuccess
+        case changeUserCodeNewCode
         case changeUserCodeSuccess
         case alreadyActivated
     }
@@ -28,5 +29,10 @@ public enum TangemSdkIdentifier {
         case close
         case finish
         case newWallet
+    }
+
+    public enum InputMethod: Equatable, Sendable {
+        case typed
+        case autofill
     }
 }

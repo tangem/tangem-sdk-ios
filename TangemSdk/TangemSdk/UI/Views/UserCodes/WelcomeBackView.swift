@@ -32,7 +32,7 @@ struct WelcomeBackView: View {
     }
 
     private func deliverTap(_ button: TangemSdkIdentifier.Button) {
-        userCodeFlow.deliver(.buttonTapped(button, screen: .alreadyActivated))
+        userCodeFlow.analytics.deliver(.buttonTapped(button, screen: .alreadyActivated))
     }
 }
 

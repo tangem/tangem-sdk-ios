@@ -48,7 +48,7 @@ struct ResetCodesIntroView: View {
             }
 
             SdkButton(
-                title: "common_create".localized,
+                title: "common_continue".localized,
                 colors: style.colors.buttonColors,
                 action: { completion(.success(())) }
             )

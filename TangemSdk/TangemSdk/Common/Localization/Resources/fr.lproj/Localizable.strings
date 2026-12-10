@@ -23,6 +23,7 @@
 "common_create" = "Create";
 "common_error" = "Erreur";
 "common_finish" = "Finish";
+"common_got_it" = "Got it";
 "common_ok" = "OK";
 "common_retry" = "Réessayez";
 "common_ring" = "bague";
@@ -64,6 +65,7 @@
 "pin_reset_code_format" = "Réinitialiser %@";
 "pin_set_code_confirm_format" = "Confirmer %@";
 "pin_set_code_format" = "Régler %@";
+"reset_codes_backup_device" = "Backup device";
 "reset_codes_btn_forgot_your_code" = "Vous avez oublié votre code ?";
 "reset_codes_current_card" = "Carte actuelle";
 "reset_codes_intro_assets_body" = "It's just a change of your access code";
@@ -77,6 +79,13 @@
 "reset_codes_message_body_restore_final" = "Appuyez à nouveau sur la carte sur laquelle vous souhaitez restaurer le code d'accès";
 "reset_codes_message_title_backup" = "Appuyez sur une carte ou bague de sauvegarde";
 "reset_codes_message_title_restore" = "Appuyez la carte ou bague que vous souhaitez restaurer";
+"reset_codes_prepare_backup_message" = "This is required for security verification to confirm that you own this wallet";
+"reset_codes_prepare_backup_title" = "Prepare any other backup device from set";
+"reset_codes_prepare_device_again_title" = "Prepare your device again";
+"reset_codes_prepare_device_again_title_format" = "Prepare your device %@ again";
+"reset_codes_prepare_device_message" = "The process of password reset will start from this card";
+"reset_codes_prepare_device_title" = "Prepare your device";
+"reset_codes_prepare_device_title_format" = "Prepare your device %@";
 "reset_codes_scan_confirmation_card" = "Scanner une autre carte ou bague liée";
 "reset_codes_scan_first_card" = "Scannez la carte sur laquelle vous souhaitez réinitialiser la %@";
 "reset_codes_scan_to_reset" = "Scannez la carte ou bague pour réinitialiser les codes utilisateur";
@@ -84,6 +93,8 @@
 "reset_codes_success_body_format" = "The new code will only apply to your device %@. You can change it on your other devices later in Settings.";
 "reset_codes_success_message" = "Le code a été réinitialisé avec succès";
 "reset_codes_success_title" = "New Access Code is set";
+"reset_codes_unavailable_message" = "You have disabled this option for your device";
+"reset_codes_unavailable_title" = "Unable to restore the access code";
 "sign_multiple_chunks_part" = "Signature de la partie %1$li de %2$li";
 "tangem_never_pregenerate_access_code_alert" = "Tangem ne vend jamais de portefeuilles accompagnés d'un code d'accès pré-généré.";
 "tangem_never_pregenerate_code_alert" = "Si, lors de la première utilisation du portefeuille, on vous demande de saisir ou de modifier le code d'accès, ne le faites pas : il s'agit d'une arnaque. Est-ce que vous l'activez pour la première fois ?";
@@ -92,6 +103,8 @@
 "user_code_change_confirm_access_code_label" = "Confirm Access Code";
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
 "user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device %@";
+"user_code_edge_spaces_warning" = "Your access code starts or ends with a space. Make sure to include it when entering your access code";
+"user_code_edge_spaces_wrong_code_hint" = "Spaces at the start or end of access codes set before this update weren't saved. If your code was set earlier, try entering it without them.";
 "user_code_request_subtitle" = "The code you created during wallet setup";
 "user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
 "user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";

@@ -13,13 +13,14 @@ struct EnterUserCodeView: View {
     let subtitle: String
     let placeholder: String
     let showForgotButton: Bool
-    let completion: CompletionResult<String>
+    let completion: (Result<String, TangemSdkError>, TangemSdkIdentifier.InputMethod) -> Void
 
     @EnvironmentObject var style: TangemSdkStyle
     @Environment(\.userCodeFlow) private var userCodeFlow
 
     @State private var isLoading: Bool = false
     @State private var code: String = ""
+    @State private var inputMethod: TangemSdkIdentifier.InputMethod = .typed
 
     private var isContinueDisabled: Bool {
         code.trim().isEmpty
@@ -34,10 +35,15 @@ struct EnterUserCodeView: View {
     }
 
     var body: some View {
-        if usesNewDesign {
-            content
-        } else {
-            legacyBody
+        Group {
+            if usesNewDesign {
+                content
+            } else {
+                legacyBody
+            }
+        }
+        .onChange(of: code) { [oldCode = code] newCode in
+            inputMethod = UserCodeInputMethodDetector.inputMethod(from: oldCode, to: newCode)
         }
     }
 
@@ -210,11 +216,11 @@ struct EnterUserCodeView: View {
     }
 
     private func onCancel() {
-        completion(.failure(.userCancelled))
+        completion(.failure(.userCancelled), inputMethod)
     }
 
     private func onForgot() {
-        completion(.failure(.userForgotTheCode))
+        completion(.failure(.userForgotTheCode), inputMethod)
     }
 
     private func onDone() {
@@ -226,7 +232,7 @@ struct EnterUserCodeView: View {
         isLoading = true
 
         let userCode = code.trim()
-        completion(.success(userCode))
+        completion(.success(userCode), inputMethod)
     }
 }
 
@@ -239,14 +245,14 @@ struct EnterUserCodeView: View {
             subtitle: "0000 1111 2222 3333 444",
             placeholder: "Enter code",
             showForgotButton: true,
-            completion: { _ in }
+            completion: { _, _ in }
         )
         EnterUserCodeView(
             title: "Title",
             subtitle: "0000 1111 2222 3333 444",
             placeholder: "Enter code",
             showForgotButton: true,
-            completion: { _ in }
+            completion: { _, _ in }
         )
         .preferredColorScheme(.dark)
     }
@@ -259,7 +265,7 @@ struct EnterUserCodeView: View {
         subtitle: "The code you created during wallet setup\nfor your device ••0000",
         placeholder: "Access Code",
         showForgotButton: true,
-        completion: { _ in }
+        completion: { _, _ in }
     )
     .environment(\.userCodeFlow, UserCodeFlow(
         usesNewFlow: false,

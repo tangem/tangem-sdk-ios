@@ -43,7 +43,7 @@ struct ResetCodesScreen: View {
             let screen = TangemSdkIdentifier.Screen.resetCodesIntro
 
             ResetCodesIntroView(completion: { result in
-                userCodeFlow?.deliverTap(for: result, on: screen)
+                userCodeFlow?.analytics.deliverTap(for: result, on: screen)
                 request.handle(result)
             })
             .userCodeScreen(screen, flow: userCodeFlow)
@@ -58,7 +58,7 @@ struct ResetCodesScreen: View {
                 placeholder: request.type.name,
                 confirmationPlaceholder: request.type.confirmCodeTitle,
                 completion: { result in
-                    userCodeFlow?.deliverTap(for: result, on: screen)
+                    userCodeFlow?.analytics.deliverTap(for: result, on: screen)
                     request.handle(result)
                 }
             )
@@ -76,7 +76,7 @@ struct ResetCodesScreen: View {
                 messageBody: stepMessage(for: request),
                 completion: { result in
                     if let screen {
-                        userCodeFlow?.deliverTap(for: result, on: screen)
+                        userCodeFlow?.analytics.deliverTap(for: result, on: screen)
                     }
                     request.handle(result)
                 }
@@ -171,7 +171,7 @@ struct ResetCodesScreen: View {
 
     private func close<Value>(on screen: TangemSdkIdentifier.Screen, _ handle: (Result<Value, TangemSdkError>) -> Void) {
         let result = Result<Value, TangemSdkError>.failure(.userCancelled)
-        userCodeFlow?.deliverTap(for: result, on: screen)
+        userCodeFlow?.analytics.deliverTap(for: result, on: screen)
         handle(result)
     }
 }

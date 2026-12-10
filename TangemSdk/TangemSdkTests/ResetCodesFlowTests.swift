@@ -249,6 +249,27 @@ final class ResetCodesFlowTests: XCTestCase {
         XCTAssertEqual(analytics.events, [.resetCodesFinished])
     }
 
+    func testScanFailureIsLoggedWithItsScreen() {
+        let analytics = UserCodeHandlerMock()
+        let flow = UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: nil, analyticsHandler: analytics)
+        let resetService = ScriptedResetPinService()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: flow)
+        controller.start(codeType: .accessCode, cardId: nil) { _ in }
+
+        resetService.states.send(.needScanConfirmationCard)
+        resetService.errors.send(.userCancelled)
+        resetService.errors.send(.nfcTimeout)
+        resetService.states.send(.needWriteResetCard)
+        resetService.errors.send(.unknownError)
+
+        XCTAssertEqual(analytics.events, [
+            .resetCodesScanCancelled(screen: .resetCodesScanConfirmationCard),
+            .resetCodesScanTimedOut(screen: .resetCodesScanConfirmationCard),
+            .resetCodesScanFailed(errorCode: TangemSdkError.unknownError.code, screen: .resetCodesWriteResetCard),
+        ])
+    }
+
     func testNewStatesHandTheFlowToTheDefaultDelegate() {
         let flow = makeNewFlow()
         let states: [ResetCodesViewState] = [
@@ -406,9 +427,18 @@ private final class RecordingResetCodesViewDelegate: ResetCodesViewDelegate {
 
 private final class ScriptedResetPinService: ResetPinService {
     let states = CurrentValueSubject<ResetPinService.State, Never>(.needCode)
+    let errors = CurrentValueSubject<TangemSdkError?, Never>(nil)
+
+    override var currentState: ResetPinService.State {
+        states.value
+    }
 
     override var currentStatePublisher: AnyPublisher<ResetPinService.State, Never> {
         states.eraseToAnyPublisher()
+    }
+
+    override var errorPublisher: AnyPublisher<TangemSdkError?, Never> {
+        errors.eraseToAnyPublisher()
     }
 
     init() {

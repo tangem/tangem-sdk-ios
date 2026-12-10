@@ -14,7 +14,7 @@ extension View {
             .environment(\.userCodeScreen, screen)
             .task(id: screen) {
                 if let screen {
-                    flow?.deliver(.screenOpened(screen))
+                    flow?.analytics.deliverScreenOpened(screen)
                 }
             }
     }

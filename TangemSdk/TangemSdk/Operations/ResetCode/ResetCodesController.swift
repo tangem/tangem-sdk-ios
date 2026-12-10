@@ -87,7 +87,7 @@ public class ResetCodesController {
 
                 switch newState {
                 case .finished:
-                    userCodeFlow.log(.resetCodesFinished)
+                    userCodeFlow.analytics.log(.resetCodesFinished)
                     let onFinish: () -> Void = { [weak self] in self?.handleContinue(.success(false)) }
 
                     if showsNewScreens {
@@ -109,8 +109,10 @@ public class ResetCodesController {
         resetService
             .errorPublisher
             .compactMap { $0 }
-            .sink { [userCodeFlow] error in
-                userCodeFlow.logFailure(error)
+            .sink { [weak self] error in
+                guard let self, let screen = resetService.currentState.screenIdentifier else { return }
+
+                userCodeFlow.analytics.logScanFailure(error, on: screen)
             }
             .store(in: &bag)
     }

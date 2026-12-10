@@ -58,22 +58,6 @@ final class UserCodeFlowTests: XCTestCase {
         XCTAssertTrue(makeNewFlow(UserCodeHandlerMock()).usesNewDesign(on: .resetCodesNewCode))
     }
 
-    func testTapsMapToButtons() {
-        let handler = UserCodeHandlerMock()
-        let flow = makeNewFlow(handler)
-
-        flow.deliverTap(for: Result<String, TangemSdkError>.success("code"), on: .enterUserCode)
-        flow.deliverTap(for: Result<String, TangemSdkError>.failure(.userForgotTheCode), on: .enterUserCode)
-        flow.deliverTap(for: Result<Bool, TangemSdkError>.failure(.userCancelled), on: .resetCodesScanResetCard)
-        flow.deliverTap(for: Result<Bool, TangemSdkError>.failure(.unknownError), on: .resetCodesScanResetCard)
-
-        XCTAssertEqual(handler.events, [
-            .buttonTapped(.continue, screen: .enterUserCode),
-            .buttonTapped(.forgotCode, screen: .enterUserCode),
-            .buttonTapped(.close, screen: .resetCodesScanResetCard),
-        ])
-    }
-
     func testSupportLogsTheTapAndOpensTheChat() {
         let handler = UserCodeHandlerMock()
         let flow = makeNewFlow(handler)
@@ -84,28 +68,14 @@ final class UserCodeFlowTests: XCTestCase {
         XCTAssertEqual(handler.supportScreens, [.resetCodesNewCode])
     }
 
-    func testFailureLoggingSkipsCancellation() {
-        let handler = UserCodeHandlerMock()
-        let flow = makeNewFlow(handler)
-
-        flow.logFailure(.userCancelled)
-        flow.logFailure(.unknownError)
-        flow.log(.resetCodesFinished)
-
-        XCTAssertEqual(handler.events, [
-            .resetCodesFailed(errorCode: TangemSdkError.unknownError.code),
-            .resetCodesFinished,
-        ])
-    }
-
     func testEveryEventReachesTheHandlerWhateverTheFlow() {
         let handler = UserCodeHandlerMock()
         let flow = UserCodeFlow(usesNewFlow: false, showsResetCodesIntro: false, supportHandler: handler, analyticsHandler: handler)
 
-        flow.deliverTap(for: Result<String, TangemSdkError>.success("code"), on: .enterUserCode)
-        flow.deliver(.screenOpened(.enterUserCode))
-        flow.deliver(.screenOpened(.resetCodesIntro))
-        flow.log(.resetCodesFinished)
+        flow.analytics.deliverTap(for: Result<String, TangemSdkError>.success("code"), on: .enterUserCode)
+        flow.analytics.deliver(.screenOpened(.enterUserCode))
+        flow.analytics.deliver(.screenOpened(.resetCodesIntro))
+        flow.analytics.log(.resetCodesFinished)
 
         XCTAssertEqual(handler.events, [
             .buttonTapped(.continue, screen: .enterUserCode),

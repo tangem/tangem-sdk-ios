@@ -655,6 +655,8 @@ public class CardSession {
                         switch authorizeResult {
                         case .success:
                             // swiftformat:disable:next redundantSelf
+                            self.environment.userCodeFlow.analytics.logAcceptedAccessCode()
+                            // swiftformat:disable:next redundantSelf
                             self.requestCardAccessTokensIfNeeded(completion: completion)
                         case .failure(let error):
                             switch error {
@@ -753,6 +755,8 @@ public class CardSession {
     // MARK: - Request User code
 
     func handleWrongUserCode(_ type: UserCodeType, completion: @escaping CompletionResult<Void>) {
+        environment.userCodeFlow.analytics.logRejectedCode(of: type)
+
         let sdkError = TangemSdkError.from(userCodeType: type, environment: environment)
 
         switch sdkError {
@@ -907,6 +911,7 @@ public class CardSession {
         environment.reset()
         _environment.reset()
         environment = _environment
+        environment.userCodeFlow.analytics.discardSubmittedCode()
     }
 }
 

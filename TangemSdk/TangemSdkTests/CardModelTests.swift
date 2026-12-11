@@ -160,6 +160,26 @@ class CardModelTests: XCTestCase {
         XCTAssertFalse(Card.Wallet.Status.backedUp.isImported)
     }
 
+    // MARK: - BackupStatus.allowsPinReset
+
+    func testBackupStatusAllowsPinReset() {
+        let cases: [(firmware: FirmwareVersion, backupStatus: Card.BackupStatus, allowsPinReset: Bool)] = [
+            (FirmwareVersion(major: 6, minor: 33), .noBackup, false),
+            (FirmwareVersion(major: 6, minor: 33), .cardLinked(cardsCount: 1), false),
+            (FirmwareVersion(major: 6, minor: 33), .active(cardsCount: 2), true),
+            (FirmwareVersion(major: 8, minor: 58), .noBackup, false),
+            (FirmwareVersion(major: 8, minor: 58), .cardLinked(cardsCount: 1), false),
+            (FirmwareVersion(major: 8, minor: 58), .active(cardsCount: 2), true),
+            (FirmwareVersion(major: 8, minor: 59), .noBackup, false),
+            (FirmwareVersion(major: 8, minor: 59), .cardLinked(cardsCount: 1), true),
+            (FirmwareVersion(major: 8, minor: 59), .active(cardsCount: 2), true),
+        ]
+
+        for (firmware, backupStatus, allowsPinReset) in cases {
+            XCTAssertEqual(backupStatus.allowsPinReset(firmwareVersion: firmware), allowsPinReset, "\(firmware.stringValue), \(backupStatus)")
+        }
+    }
+
     // MARK: - LinkedTerminalStatus
 
     func testLinkedTerminalStatusDecoding() throws {

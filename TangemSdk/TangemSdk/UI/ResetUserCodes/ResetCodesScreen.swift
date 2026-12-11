@@ -43,7 +43,7 @@ struct ResetCodesScreen: View {
             let screen = TangemSdkIdentifier.Screen.resetCodesIntro
 
             ResetCodesIntroView(completion: { result in
-                userCodeFlow?.deliverTap(for: result, on: screen)
+                userCodeFlow?.analytics.deliverTap(for: result, on: screen)
                 request.handle(result)
             })
             .userCodeScreen(screen, flow: userCodeFlow)
@@ -54,11 +54,11 @@ struct ResetCodesScreen: View {
             ChangeUserCodeView(
                 type: request.type,
                 title: request.type.enterNewCodeTitle,
-                cardId: request.cardId ?? "",
+                cardId: newCodeSubtitle(for: request),
                 placeholder: request.type.name,
                 confirmationPlaceholder: request.type.confirmCodeTitle,
                 completion: { result in
-                    userCodeFlow?.deliverTap(for: result, on: screen)
+                    userCodeFlow?.analytics.deliverTap(for: result, on: screen)
                     request.handle(result)
                 }
             )
@@ -71,11 +71,12 @@ struct ResetCodesScreen: View {
                 title: request.type.resetCodeTitle,
                 cardId: request.cardId ?? "",
                 card: request.state.cardType,
-                messageTitle: request.state.messageTitle,
-                messageBody: request.state.messageBody,
+                backupCardName: backupCardName(for: request.type),
+                messageTitle: stepTitle(for: request),
+                messageBody: stepMessage(for: request),
                 completion: { result in
                     if let screen {
-                        userCodeFlow?.deliverTap(for: result, on: screen)
+                        userCodeFlow?.analytics.deliverTap(for: result, on: screen)
                     }
                     request.handle(result)
                 }
@@ -106,9 +107,71 @@ struct ResetCodesScreen: View {
         }
     }
 
+    private func usesNewTexts(for type: UserCodeType) -> Bool {
+        userCodeFlow?.usesNewFlow == true && type == .accessCode
+    }
+
+    private func newCodeSubtitle(for request: UserCodeRequest) -> String {
+        guard usesNewTexts(for: request.type) else {
+            return request.cardId ?? ""
+        }
+
+        guard let cardId = request.cardId, !cardId.isEmpty else {
+            return "user_code_change_subtitle".localized
+        }
+
+        return "user_code_change_subtitle_with_card_format".localized(cardId)
+    }
+
+    private func backupCardName(for type: UserCodeType) -> String {
+        usesNewTexts(for: type)
+            ? "reset_codes_backup_device".localized
+            : "reset_codes_linked_card".localized
+    }
+
+    private func stepTitle(for request: ResetCodesRequest) -> String {
+        guard usesNewTexts(for: request.type) else {
+            return request.state.messageTitle
+        }
+
+        let cardId = request.cardId.flatMap { $0.isEmpty ? nil : $0 }
+
+        switch (request.state, cardId) {
+        case (.needScanResetCard, .some(let cardId)):
+            return "reset_codes_prepare_device_title_format".localized(cardId)
+        case (.needScanResetCard, .none):
+            return "reset_codes_prepare_device_title".localized
+        case (.needScanConfirmationCard, _):
+            return "reset_codes_prepare_backup_title".localized
+        case (.needWriteResetCard, .some(let cardId)):
+            return "reset_codes_prepare_device_again_title_format".localized(cardId)
+        case (.needWriteResetCard, .none):
+            return "reset_codes_prepare_device_again_title".localized
+        case (.needCode, _), (.finished, _):
+            return request.state.messageTitle
+        }
+    }
+
+    private func stepMessage(for request: ResetCodesRequest) -> String {
+        let state = request.state
+
+        guard usesNewTexts(for: request.type) else {
+            return state.messageBody
+        }
+
+        switch state {
+        case .needScanResetCard, .needWriteResetCard:
+            return "reset_codes_prepare_device_message".localized
+        case .needScanConfirmationCard:
+            return "reset_codes_prepare_backup_message".localized
+        case .needCode, .finished:
+            return state.messageBody
+        }
+    }
+
     private func close<Value>(on screen: TangemSdkIdentifier.Screen, _ handle: (Result<Value, TangemSdkError>) -> Void) {
         let result = Result<Value, TangemSdkError>.failure(.userCancelled)
-        userCodeFlow?.deliverTap(for: result, on: screen)
+        userCodeFlow?.analytics.deliverTap(for: result, on: screen)
         handle(result)
     }
 }

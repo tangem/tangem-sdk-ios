@@ -15,7 +15,7 @@ struct FillingScrollView<Content: View>: View {
         GeometryReader { proxy in
             ScrollView {
                 content(proxy.size)
-                    .frame(minHeight: proxy.size.height)
+                    .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
         }

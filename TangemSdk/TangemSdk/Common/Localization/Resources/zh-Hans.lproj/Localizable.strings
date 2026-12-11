@@ -93,8 +93,8 @@
 "reset_codes_success_body_format" = "The new code will only apply to your device %@. You can change it on your other devices later in Settings.";
 "reset_codes_success_message" = "代码重置成功";
 "reset_codes_success_title" = "New Access Code is set";
-"reset_codes_unavailable_message" = "You have disabled this option for your device";
-"reset_codes_unavailable_title" = "Unable to restore the access code";
+"reset_codes_unavailable_message" = "You’ve disabled the ability to recover the code for this device";
+"reset_codes_unavailable_title" = "Code recovery is unavailable";
 "sign_multiple_chunks_part" = "签署第 %1$li 部分，共 %2$li";
 "tangem_never_pregenerate_access_code_alert" = "Tangem 从不出售带有预先生成访问码的钱包。";
 "tangem_never_pregenerate_code_alert" = "Tangem 从不出售带有预先生成访问码的钱包。";
@@ -104,7 +104,7 @@
 "user_code_change_subtitle" = "Create a new password, then confirm it for this device";
 "user_code_change_subtitle_with_card_format" = "Create a new password, then confirm it for this device %@";
 "user_code_edge_spaces_warning" = "Your access code starts or ends with a space. Make sure to include it when entering your access code";
-"user_code_edge_spaces_wrong_code_hint" = "Spaces at the start or end of access codes set before this update weren't saved. If your code was set earlier, try entering it without them.";
+"user_code_edge_spaces_wrong_code_hint" = "Spaces at the start or end of access codes set before this update weren't saved. Also try entering it without spaces at the start or end.";
 "user_code_request_subtitle" = "The code you created during wallet setup";
 "user_code_request_subtitle_with_card_format" = "The code you created during wallet setup\nfor your device %@";
 "user_code_request_warning" = "If the device came with a code, someone else may have access to this wallet";

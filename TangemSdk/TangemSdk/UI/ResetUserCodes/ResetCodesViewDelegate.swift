@@ -13,7 +13,7 @@ public protocol ResetCodesViewDelegate: AnyObject {
 
     func showError(_ error: TangemSdkError)
 
-    func showAlert(_ title: String, message: String, onContinue: @escaping () -> Void)
+    func showAlert(_ title: String, message: String, buttonTitle: String, onContinue: @escaping () -> Void)
 
     func hide(completion: (() -> Void)?)
 }

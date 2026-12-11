@@ -13,6 +13,7 @@ final class UserCodeFlow {
     let usesNewFlow: Bool
     let showsResetCodesIntro: Bool
     let usesNewEnterCodeScreen: Bool
+    let forgotCodePolicy: ForgotCodePolicy
     let usesPasswordManager: Bool
     let analytics: UserCodeAnalytics
 
@@ -24,6 +25,7 @@ final class UserCodeFlow {
         usesNewFlow: Bool,
         showsResetCodesIntro: Bool,
         usesNewEnterCodeScreen: Bool = false,
+        alwaysShowsForgotCode: Bool = false,
         usesPasswordManager: Bool = true,
         supportHandler: TangemSdkSupportHandler?,
         analyticsHandler: TangemSdkAnalyticsHandler?
@@ -31,6 +33,10 @@ final class UserCodeFlow {
         self.usesNewFlow = usesNewFlow
         self.showsResetCodesIntro = showsResetCodesIntro && usesNewFlow
         self.usesNewEnterCodeScreen = usesNewEnterCodeScreen
+        self.forgotCodePolicy = ForgotCodePolicy(
+            usesNewEnterCodeScreen: usesNewEnterCodeScreen,
+            alwaysShowsForgotCode: alwaysShowsForgotCode
+        )
         self.usesPasswordManager = usesPasswordManager
         self.supportHandler = supportHandler
         analytics = UserCodeAnalytics(handler: analyticsHandler)

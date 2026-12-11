@@ -35,4 +35,9 @@ public enum TangemSdkIdentifier {
         case typed
         case autofill
     }
+
+    public enum ResetUnavailableReason: Equatable, Sendable {
+        case noBackup
+        case recoveryDisabled
+    }
 }

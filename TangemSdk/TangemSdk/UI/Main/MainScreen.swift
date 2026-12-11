@@ -85,7 +85,7 @@ struct MainScreen: View {
                 title: request.type.enterCodeTitle,
                 subtitle: enterCodeSubtitle(for: request),
                 placeholder: request.type.name,
-                showForgotButton: request.showForgotButton,
+                forgotCodeAvailability: request.forgotCodeAvailability,
                 completion: { result, inputMethod in
                     request.userCodeFlow.analytics.deliverEnterCodeResult(result, type: request.type, inputMethod: inputMethod)
                     request.handle(result)

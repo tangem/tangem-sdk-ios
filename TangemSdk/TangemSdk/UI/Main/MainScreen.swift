@@ -38,15 +38,20 @@ struct MainScreen: View {
                 .transition(.opacity.animation(.easeInOut))
 
             case .requestCodeChange(let request):
+                let screen = TangemSdkIdentifier.Screen.changeUserCodeNewCode
+
                 ChangeUserCodeView(
                     type: request.type,
                     title: request.type.changeCodeTitle,
                     cardId: request.cardId ?? "",
                     placeholder: request.type.enterNewCodeTitle,
                     confirmationPlaceholder: request.type.confirmCodeTitle,
-                    completion: request.handle
+                    completion: { result in
+                        request.userCodeFlow.analytics.deliverTap(for: result, on: screen)
+                        request.handle(result)
+                    }
                 )
-                .environment(\.userCodeFlow, request.userCodeFlow)
+                .userCodeScreen(screen, flow: request.userCodeFlow)
                 .transition(.opacity.animation(.easeInOut))
 
             case .changeUserCodeSuccess(let request):
@@ -81,8 +86,8 @@ struct MainScreen: View {
                 subtitle: enterCodeSubtitle(for: request),
                 placeholder: request.type.name,
                 showForgotButton: request.showForgotButton,
-                completion: { result in
-                    request.userCodeFlow.deliverTap(for: result, on: .enterUserCode)
+                completion: { result, inputMethod in
+                    request.userCodeFlow.analytics.deliverEnterCodeResult(result, type: request.type, inputMethod: inputMethod)
                     request.handle(result)
                 }
             )

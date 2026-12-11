@@ -14,11 +14,11 @@ final class UserCodeFlow {
     let showsResetCodesIntro: Bool
     let usesNewEnterCodeScreen: Bool
     let usesPasswordManager: Bool
+    let analytics: UserCodeAnalytics
 
     var isSupportAvailable: Bool { supportHandler != nil }
 
     private let supportHandler: TangemSdkSupportHandler?
-    private let analyticsHandler: TangemSdkAnalyticsHandler?
 
     nonisolated init(
         usesNewFlow: Bool,
@@ -33,52 +33,15 @@ final class UserCodeFlow {
         self.usesNewEnterCodeScreen = usesNewEnterCodeScreen
         self.usesPasswordManager = usesPasswordManager
         self.supportHandler = supportHandler
-        self.analyticsHandler = analyticsHandler
+        analytics = UserCodeAnalytics(handler: analyticsHandler)
     }
 
     func usesNewDesign(on screen: TangemSdkIdentifier.Screen?) -> Bool {
         usesNewFlow || (usesNewEnterCodeScreen && screen == .enterUserCode)
     }
 
-    nonisolated func log(_ event: TangemSdkAnalyticsEvent) {
-        if Thread.isMainThread {
-            MainActor.assumeIsolated { deliver(event) }
-        } else {
-            Task { @MainActor in self.deliver(event) }
-        }
-    }
-
-    nonisolated func logFailure(_ error: TangemSdkError) {
-        guard !error.isUserCancelled else { return }
-
-        log(.resetCodesFailed(errorCode: error.code))
-    }
-
     func openSupport(from screen: TangemSdkIdentifier.Screen) {
-        deliver(.buttonTapped(.support, screen: screen))
+        analytics.deliver(.buttonTapped(.support, screen: screen))
         supportHandler?.openSupport(from: screen)
-    }
-
-    func deliver(_ event: TangemSdkAnalyticsEvent) {
-        analyticsHandler?.log(event)
-    }
-
-    func deliverTap<Value>(for result: Result<Value, TangemSdkError>, on screen: TangemSdkIdentifier.Screen) {
-        let button: TangemSdkIdentifier.Button?
-
-        switch result {
-        case .success:
-            button = .continue
-        case .failure(.userForgotTheCode):
-            button = .forgotCode
-        case .failure(.userCancelled):
-            button = .close
-        case .failure:
-            button = nil
-        }
-
-        if let button {
-            deliver(.buttonTapped(button, screen: screen))
-        }
     }
 }

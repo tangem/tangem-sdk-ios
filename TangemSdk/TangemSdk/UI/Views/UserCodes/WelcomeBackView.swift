@@ -78,7 +78,7 @@ private struct WelcomeBackContent: View {
         .safeAreaInset(edge: .bottom, spacing: 16) {
             SdkButton(
                 title: "already_activated_btn_confirm".localized,
-                colors: style.colors.secondaryButtonColors,
+                colors: usesNewFlow ? style.colors.buttonColors : style.colors.secondaryButtonColors,
                 action: onConfirm
             )
             .padding(.horizontal, 16)

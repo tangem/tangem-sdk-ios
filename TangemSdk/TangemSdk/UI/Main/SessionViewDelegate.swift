@@ -77,9 +77,16 @@ extension UIAlertController {
         controller.present(alert, animated: true)
     }
 
-    static func showAlert(from controller: UIViewController, title: String, message: String, tint: UIColor, onContinue: @escaping () -> Void) {
+    static func showAlert(
+        from controller: UIViewController,
+        title: String,
+        message: String,
+        buttonTitle: String = "common_ok".localized,
+        tint: UIColor,
+        onContinue: @escaping () -> Void
+    ) {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "common_ok".localized, style: .default) { _ in onContinue() })
+        alert.addAction(UIAlertAction(title: buttonTitle, style: .default) { _ in onContinue() })
         alert.view.tintColor = tint
         controller.present(alert, animated: true)
     }

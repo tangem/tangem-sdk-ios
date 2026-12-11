@@ -93,8 +93,8 @@
 "reset_codes_success_body_format" = "Der neue Code gilt nur für Ihr Gerät %@. Sie können ihn später auf Ihren anderen Geräten in den Einstellungen ändern.";
 "reset_codes_success_message" = "Code wurde erfolgreich zurückgesetzt";
 "reset_codes_success_title" = "Neuer Zugangscode festgelegt";
-"reset_codes_unavailable_message" = "You have disabled this option for your device";
-"reset_codes_unavailable_title" = "Unable to restore the access code";
+"reset_codes_unavailable_message" = "You’ve disabled the ability to recover the code for this device";
+"reset_codes_unavailable_title" = "Code recovery is unavailable";
 "sign_multiple_chunks_part" = "Unterzeichnung von Teil %1$li von %2$li";
 "tangem_never_pregenerate_access_code_alert" = "Tangem verkauft niemals Wallets zusammen mit dem vorab generierten Zugangscode.";
 "tangem_never_pregenerate_code_alert" = "Wenn Sie bei der ersten Nutzung der Wallet aufgefordert werden, den Zugangscode einzugeben oder zu ändern, verwenden Sie ihn nicht - das ist ein Betrug. Aktivieren Sie es zum ersten Mal?";
@@ -104,7 +104,7 @@
 "user_code_change_subtitle" = "Legen Sie ein neues Passwort fest und bestätigen Sie es anschließend für dieses Gerät.";
 "user_code_change_subtitle_with_card_format" = "Legen Sie ein neues Passwort fest und bestätigen Sie es anschließend für dieses Gerät %@";
 "user_code_edge_spaces_warning" = "Your access code starts or ends with a space. Make sure to include it when entering your access code";
-"user_code_edge_spaces_wrong_code_hint" = "Spaces at the start or end of access codes set before this update weren't saved. If your code was set earlier, try entering it without them.";
+"user_code_edge_spaces_wrong_code_hint" = "Spaces at the start or end of access codes set before this update weren't saved. Also try entering it without spaces at the start or end.";
 "user_code_request_subtitle" = "Der Code, den Sie bei der Einrichtung der Wallet erstellt haben";
 "user_code_request_subtitle_with_card_format" = "Der Code, den Sie bei der Einrichtung der Wallet\nfür Ihr Gerät erstellt haben %@";
 "user_code_request_warning" = "Falls das Gerät mit einem Code geliefert wurde, hat möglicherweise eine andere Person Zugriff auf diese Wallet.";

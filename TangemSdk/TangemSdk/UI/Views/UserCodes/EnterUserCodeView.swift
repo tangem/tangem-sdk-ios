@@ -12,7 +12,7 @@ struct EnterUserCodeView: View {
     let title: String
     let subtitle: String
     let placeholder: String
-    let showForgotButton: Bool
+    let forgotCodeAvailability: ForgotCodeAvailability
     let completion: (Result<String, TangemSdkError>, TangemSdkIdentifier.InputMethod) -> Void
 
     @EnvironmentObject var style: TangemSdkStyle
@@ -21,9 +21,22 @@ struct EnterUserCodeView: View {
     @State private var isLoading: Bool = false
     @State private var code: String = ""
     @State private var inputMethod: TangemSdkIdentifier.InputMethod = .typed
+    @State private var isResetAlertPresented: Bool = false
 
     private var isContinueDisabled: Bool {
         code.trim().isEmpty
+    }
+
+    private var showsForgotButton: Bool {
+        forgotCodeAvailability != .notOffered
+    }
+
+    private var resetUnavailabilityReason: UserCodeResetUnavailabilityReason? {
+        guard case .blocked(let reason) = forgotCodeAvailability else {
+            return nil
+        }
+
+        return reason
     }
 
     private var usesNewDesign: Bool {
@@ -56,7 +69,7 @@ struct EnterUserCodeView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         codeField
 
-                        if showForgotButton {
+                        if showsForgotButton {
                             forgotLink
                         }
                     }
@@ -79,6 +92,13 @@ struct EnterUserCodeView: View {
         .background(Color(UIColor.UserCodeDesign.bgPrimary).ignoresSafeArea())
         .onAppear(perform: onAppear)
         .userCodeToolbar(onClose: onCancel)
+        .alert(
+            resetUnavailabilityReason?.title ?? "",
+            isPresented: $isResetAlertPresented,
+            presenting: resetUnavailabilityReason,
+            actions: { reason in Button(reason.buttonTitle) {} },
+            message: { reason in Text(reason.message) }
+        )
     }
 
     private var header: some View {
@@ -112,7 +132,7 @@ struct EnterUserCodeView: View {
     }
 
     private var forgotLink: some View {
-        Button(action: onForgot) {
+        Button(action: forgot) {
             Text("reset_codes_btn_forgot_your_code".localized)
                 .font(.subheadline.weight(.medium))
                 .foregroundColor(Color(UIColor.UserCodeDesign.textStatusInfo))
@@ -181,12 +201,12 @@ struct EnterUserCodeView: View {
         VStack(spacing: 16) {
             Spacer()
 
-            if showForgotButton {
+            if showsForgotButton {
                 SdkButton(
                     title: "reset_codes_btn_forgot_your_code".localized,
                     colors: style.colors.secondaryButtonColors,
                     isDisabled: isLoading,
-                    action: onForgot
+                    action: forgot
                 )
             }
 
@@ -219,8 +239,17 @@ struct EnterUserCodeView: View {
         completion(.failure(.userCancelled), inputMethod)
     }
 
-    private func onForgot() {
-        completion(.failure(.userForgotTheCode), inputMethod)
+    func forgot() {
+        switch forgotCodeAvailability {
+        case .notOffered:
+            break
+        case .available:
+            completion(.failure(.userForgotTheCode), inputMethod)
+        case .blocked(let reason):
+            userCodeFlow?.analytics.deliver(.buttonTapped(.forgotCode, screen: .enterUserCode))
+            userCodeFlow?.analytics.deliver(.resetCodesUnavailable(reason: reason.analyticsReason))
+            isResetAlertPresented = true
+        }
     }
 
     private func onDone() {
@@ -244,14 +273,14 @@ struct EnterUserCodeView: View {
             title: "Title",
             subtitle: "0000 1111 2222 3333 444",
             placeholder: "Enter code",
-            showForgotButton: true,
+            forgotCodeAvailability: .available,
             completion: { _, _ in }
         )
         EnterUserCodeView(
             title: "Title",
             subtitle: "0000 1111 2222 3333 444",
             placeholder: "Enter code",
-            showForgotButton: true,
+            forgotCodeAvailability: .available,
             completion: { _, _ in }
         )
         .preferredColorScheme(.dark)
@@ -264,7 +293,26 @@ struct EnterUserCodeView: View {
         title: "Enter access code",
         subtitle: "The code you created during wallet setup\nfor your device ••0000",
         placeholder: "Access Code",
-        showForgotButton: true,
+        forgotCodeAvailability: .available,
+        completion: { _, _ in }
+    )
+    .environment(\.userCodeFlow, UserCodeFlow(
+        usesNewFlow: false,
+        showsResetCodesIntro: false,
+        usesNewEnterCodeScreen: true,
+        supportHandler: nil,
+        analyticsHandler: nil
+    ))
+    .environment(\.userCodeScreen, .enterUserCode)
+    .environmentObject(TangemSdkStyle().withUserCodeDesign())
+}
+
+#Preview("New design, code cannot be reset") {
+    EnterUserCodeView(
+        title: "Enter access code",
+        subtitle: "The code you created during wallet setup\nfor your device ••0000",
+        placeholder: "Access Code",
+        forgotCodeAvailability: .blocked(.recoveryDisabled),
         completion: { _, _ in }
     )
     .environment(\.userCodeFlow, UserCodeFlow(

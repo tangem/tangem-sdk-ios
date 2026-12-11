@@ -100,6 +100,33 @@ final class UserCodeFlowTests: XCTestCase {
         XCTAssertTrue(Config().usesPasswordManager)
     }
 
+    func testForgotCodePolicyFollowsTheFlagsAndShowsForgotEverywhereOnlyOnRequest() {
+        let flow = UserCodeFlow(
+            usesNewFlow: false,
+            showsResetCodesIntro: false,
+            usesNewEnterCodeScreen: true,
+            alwaysShowsForgotCode: true,
+            supportHandler: nil,
+            analyticsHandler: nil
+        )
+        let defaultFlow = UserCodeFlow(
+            usesNewFlow: false,
+            showsResetCodesIntro: false,
+            usesNewEnterCodeScreen: true,
+            supportHandler: nil,
+            analyticsHandler: nil
+        )
+
+        let oldScreenFlow = makeNewFlow(UserCodeHandlerMock())
+
+        XCTAssertEqual(flow.forgotCodePolicy.availability(for: nil, codeType: .accessCode), .available)
+        XCTAssertEqual(defaultFlow.forgotCodePolicy.availability(for: nil, codeType: .accessCode), .notOffered)
+        XCTAssertEqual(defaultFlow.forgotCodePolicy.resetUnavailabilityReason(for: .noActiveBackup, at: .needScanResetCard, codeType: .accessCode), .noBackup)
+        XCTAssertEqual(oldScreenFlow.forgotCodePolicy.availability(for: nil, codeType: .accessCode), .notOffered)
+        XCTAssertNil(oldScreenFlow.forgotCodePolicy.resetUnavailabilityReason(for: .noActiveBackup, at: .needScanResetCard, codeType: .accessCode))
+        XCTAssertFalse(Config().alwaysShowsForgotUserCode)
+    }
+
     private func makeNewFlow(_ handler: UserCodeHandlerMock) -> UserCodeFlow {
         UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: false, supportHandler: handler, analyticsHandler: handler)
     }

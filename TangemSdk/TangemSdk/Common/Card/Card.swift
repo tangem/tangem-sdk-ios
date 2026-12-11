@@ -72,20 +72,7 @@ public extension Card {
     }
 
     var canResetPin: Bool {
-        guard let backupStatus else {
-            return false
-        }
-
-        guard firmwareVersion >= .v8 else {
-            return backupStatus.isActive
-        }
-
-        switch backupStatus {
-        case .active, .cardLinked:
-            return true
-        case .noBackup:
-            return false
-        }
+        backupStatus?.allowsPinReset(firmwareVersion: firmwareVersion) ?? false
     }
 
     func assertWalletsAccess() -> TangemSdkError? {
@@ -143,6 +130,17 @@ public extension Card {
             case .active:
                 return true
             default:
+                return false
+            }
+        }
+
+        func allowsPinReset(firmwareVersion: FirmwareVersion) -> Bool {
+            switch self {
+            case .active:
+                return true
+            case .cardLinked:
+                return firmwareVersion >= .resetPinOnLinkedCardAvailable
+            case .noBackup:
                 return false
             }
         }

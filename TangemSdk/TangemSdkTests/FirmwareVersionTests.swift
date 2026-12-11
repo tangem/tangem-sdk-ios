@@ -174,5 +174,7 @@ class FirmwareVersionTests: XCTestCase {
         XCTAssertTrue(FirmwareVersion.multiwalletAvailable < FirmwareVersion.hdWalletAvailable)
         XCTAssertEqual(FirmwareVersion.hdWalletAvailable, FirmwareVersion.backupAvailable)
         XCTAssertTrue(FirmwareVersion.keysImportAvailable < FirmwareVersion.v8)
+        XCTAssertEqual(FirmwareVersion.v8, FirmwareVersion(major: 8, minor: 58))
+        XCTAssertTrue(FirmwareVersion.v8 < FirmwareVersion.resetPinOnLinkedCardAvailable)
     }
 }

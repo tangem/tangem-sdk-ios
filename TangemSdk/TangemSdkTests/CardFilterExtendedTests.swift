@@ -117,14 +117,14 @@ class CardFilterExtendedTests: XCTestCase {
     // MARK: - verifyCard via JSON fixture
 
     func testVerifyCardDefaultFilter() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         let filter = CardFilter.default
 
         XCTAssertNoThrow(try filter.verifyCard(card))
     }
 
     func testVerifyCardWrongType() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.allowedCardTypes = [.sdk]
 
@@ -132,7 +132,7 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardMaxFirmwareVersion() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.maxFirmwareVersion = FirmwareVersion(major: 3, minor: 0)
 
@@ -140,7 +140,7 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardMaxFirmwareVersionAllowed() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.maxFirmwareVersion = FirmwareVersion(major: 5, minor: 0)
 
@@ -148,7 +148,7 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardBatchIdFilterAllow() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.batchIdFilter = .allow(["CB79"])
 
@@ -156,7 +156,7 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardBatchIdFilterDeny() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.batchIdFilter = .deny(["CB79"])
 
@@ -164,7 +164,7 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardIssuerFilterAllow() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.issuerFilter = .allow(["TANGEM AG"])
 
@@ -172,7 +172,7 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardIssuerFilterDeny() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.issuerFilter = .deny(["TANGEM AG"])
 
@@ -180,7 +180,7 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardCardIdFilterAllow() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.cardIdFilter = .allow(["CB79000000018201"])
 
@@ -188,17 +188,10 @@ class CardFilterExtendedTests: XCTestCase {
     }
 
     func testVerifyCardCardIdFilterDeny() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
         var filter = CardFilter()
         filter.cardIdFilter = .deny(["CB79000000018201"])
 
         XCTAssertThrowsError(try filter.verifyCard(card))
-    }
-
-    // MARK: - Helpers
-
-    private func decodeCardFromFixture() throws -> Card {
-        let data = try Bundle.readFileAsData(name: "Card", in: .root)
-        return try JSONDecoder.tangemSdkDecoder.decode(Card.self, from: data)
     }
 }

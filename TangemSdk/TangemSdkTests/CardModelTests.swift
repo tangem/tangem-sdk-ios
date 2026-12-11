@@ -14,7 +14,7 @@ class CardModelTests: XCTestCase {
     // MARK: - Card JSON fixture decoding
 
     func testDecodeCardFromFixture() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
 
         XCTAssertEqual(card.cardId, "CB79000000018201")
         XCTAssertEqual(card.batchId, "CB79")
@@ -29,7 +29,7 @@ class CardModelTests: XCTestCase {
     }
 
     func testDecodeCardSupportedCurves() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
 
         XCTAssertEqual(card.supportedCurves.count, 3)
         XCTAssertTrue(card.supportedCurves.contains(.secp256k1))
@@ -38,7 +38,7 @@ class CardModelTests: XCTestCase {
     }
 
     func testDecodeCardWallets() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
 
         XCTAssertEqual(card.wallets.count, 3)
         XCTAssertEqual(card.wallets[0].curve, .ed25519)
@@ -49,7 +49,7 @@ class CardModelTests: XCTestCase {
     }
 
     func testDecodeCardSettings() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
 
         XCTAssertEqual(card.settings.securityDelay, 3000)
         XCTAssertEqual(card.settings.maxWalletsCount, 36)
@@ -62,13 +62,13 @@ class CardModelTests: XCTestCase {
     }
 
     func testDecodeCardBackupStatus() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
 
         XCTAssertEqual(card.backupStatus, .noBackup)
     }
 
     func testDecodeCardAttestation() throws {
-        let card = try decodeCardFromFixture()
+        let card = try Card.fixture()
 
         XCTAssertEqual(card.attestation.cardKeyAttestation, .verified)
         XCTAssertEqual(card.attestation.walletKeysAttestation, .verified)
@@ -170,12 +170,5 @@ class CardModelTests: XCTestCase {
             let decoded = try JSONDecoder().decode(Card.LinkedTerminalStatus.self, from: data)
             XCTAssertEqual(decoded, status)
         }
-    }
-
-    // MARK: - Helpers
-
-    private func decodeCardFromFixture() throws -> Card {
-        let data = try Bundle.readFileAsData(name: "Card", in: .root)
-        return try JSONDecoder.tangemSdkDecoder.decode(Card.self, from: data)
     }
 }

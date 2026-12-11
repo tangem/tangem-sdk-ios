@@ -878,6 +878,7 @@ extension TangemSdk {
                 usesNewFlow: config.usesNewUserCodeFlow,
                 showsResetCodesIntro: config.showsResetCodesIntro,
                 usesNewEnterCodeScreen: config.usesNewEnterUserCodeScreen,
+                alwaysShowsForgotCode: config.alwaysShowsForgotUserCode,
                 usesPasswordManager: config.usesPasswordManager,
                 supportHandler: supportHandler,
                 analyticsHandler: analyticsHandler

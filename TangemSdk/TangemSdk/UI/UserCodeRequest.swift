@@ -14,9 +14,11 @@ import Foundation
 public final class UserCodeRequest {
     public let type: UserCodeType
     public let cardId: String?
-    public let showForgotButton: Bool
     public private(set) var showWelcomeBackWarning: Bool
 
+    public var showForgotButton: Bool { forgotCodeAvailability != .notOffered }
+
+    let forgotCodeAvailability: ForgotCodeAvailability
     let userCodeFlow: UserCodeFlow
 
     private let isOneShot: Bool
@@ -25,7 +27,7 @@ public final class UserCodeRequest {
     init(
         type: UserCodeType,
         cardId: String? = nil,
-        showForgotButton: Bool = false,
+        forgotCodeAvailability: ForgotCodeAvailability = .notOffered,
         showWelcomeBackWarning: Bool = false,
         userCodeFlow: UserCodeFlow,
         isOneShot: Bool = true,
@@ -33,7 +35,7 @@ public final class UserCodeRequest {
     ) {
         self.type = type
         self.cardId = cardId
-        self.showForgotButton = showForgotButton
+        self.forgotCodeAvailability = forgotCodeAvailability
         self.showWelcomeBackWarning = showWelcomeBackWarning
         self.userCodeFlow = userCodeFlow
         self.isOneShot = isOneShot

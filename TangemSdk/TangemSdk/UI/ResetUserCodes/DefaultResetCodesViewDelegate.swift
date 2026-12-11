@@ -77,7 +77,7 @@ final class DefaultResetCodesViewDelegate: BaseViewDelegate, ResetCodesViewDeleg
         ))
     }
 
-    func showAlert(_ title: String, message: String, onContinue: @escaping () -> Void) {
+    func showAlert(_ title: String, message: String, buttonTitle: String, onContinue: @escaping () -> Void) {
         guard let screen = screen else {
             onContinue()
             return
@@ -88,6 +88,7 @@ final class DefaultResetCodesViewDelegate: BaseViewDelegate, ResetCodesViewDeleg
             from: screen,
             title: title,
             message: message,
+            buttonTitle: buttonTitle,
             tint: tint,
             onContinue: onContinue
         ))

@@ -178,7 +178,7 @@ final class ResetCodesFlowTests: XCTestCase {
         guard case .success(let request) = viewDelegate.states.last else {
             return XCTFail("Expected the success screen")
         }
-        XCTAssertEqual(viewDelegate.alerts, 0)
+        XCTAssertTrue(viewDelegate.alerts.isEmpty)
 
         request.finish()
 
@@ -201,7 +201,7 @@ final class ResetCodesFlowTests: XCTestCase {
 
             resetService.states.send(.finished)
 
-            XCTAssertEqual(viewDelegate.alerts, 1)
+            XCTAssertEqual(viewDelegate.alerts.count, 1)
             guard case .requestCode = viewDelegate.states.last else {
                 return XCTFail("Expected no success screen")
             }
@@ -268,6 +268,111 @@ final class ResetCodesFlowTests: XCTestCase {
             .resetCodesScanTimedOut(screen: .resetCodesScanConfirmationCard),
             .resetCodesScanFailed(errorCode: TangemSdkError.unknownError.code, screen: .resetCodesWriteResetCard),
         ])
+    }
+
+    func testFirstScanOfACardThatCannotResetShowsTheAlertAndCancelsTheFlow() {
+        let cases: [(error: TangemSdkError, reason: UserCodeResetUnavailabilityReason, reported: TangemSdkIdentifier.ResetUnavailableReason)] = [
+            (.noActiveBackup, .noBackup, .noBackup),
+            (.notSupportedFirmwareVersion, .noBackup, .noBackup),
+            (.userCodeRecoveryDisabled, .recoveryDisabled, .recoveryDisabled),
+        ]
+
+        for (error, reason, reported) in cases {
+            let analytics = UserCodeHandlerMock()
+            let resetService = ScriptedResetPinService()
+            let viewDelegate = RecordingResetCodesViewDelegate()
+            let flow = makeFlow(usesNewEnterCodeScreen: true, analyticsHandler: analytics)
+            let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: flow)
+            var result: Result<String, TangemSdkError>?
+            controller.start(codeType: .accessCode, cardId: nil) { result = $0 }
+
+            resetService.states.send(.needScanResetCard)
+            resetService.errors.send(error)
+
+            XCTAssertEqual(analytics.events, [
+                .resetCodesScanFailed(errorCode: error.code, screen: .resetCodesScanResetCard),
+                .resetCodesUnavailable(reason: reported),
+            ])
+            XCTAssertEqual(viewDelegate.alerts.map(\.title), [reason.title])
+            XCTAssertEqual(viewDelegate.alerts.map(\.message), [reason.message])
+            XCTAssertEqual(viewDelegate.alerts.map(\.buttonTitle), [reason.buttonTitle])
+            XCTAssertNil(result)
+
+            viewDelegate.alerts.first?.onContinue()
+
+            guard case .failure(.userCancelled) = result else {
+                XCTFail("Expected the flow to be cancelled after \(error)")
+                continue
+            }
+        }
+    }
+
+    func testFirstScanOfACardThatCannotResetKeepsThePasscodeResetAsBefore() {
+        for error in [TangemSdkError.noActiveBackup, .userCodeRecoveryDisabled] {
+            let resetService = ScriptedResetPinService()
+            let viewDelegate = RecordingResetCodesViewDelegate()
+            let flow = makeFlow(usesNewEnterCodeScreen: true)
+            let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: flow)
+            var result: Result<String, TangemSdkError>?
+            controller.start(codeType: .passcode, cardId: nil) { result = $0 }
+
+            resetService.states.send(.needScanResetCard)
+            resetService.errors.send(error)
+
+            XCTAssertTrue(viewDelegate.alerts.isEmpty)
+            XCTAssertNil(result)
+        }
+    }
+
+    func testScanOfAConfirmationCardWithRecoveryTurnedOffKeepsTheFlow() {
+        let resetService = ScriptedResetPinService()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: makeFlow(usesNewEnterCodeScreen: true))
+        var result: Result<String, TangemSdkError>?
+        controller.start(codeType: .accessCode, cardId: nil) { result = $0 }
+
+        resetService.states.send(.needScanConfirmationCard)
+        resetService.errors.send(.userCodeRecoveryDisabled)
+
+        XCTAssertTrue(viewDelegate.alerts.isEmpty)
+        XCTAssertNil(result)
+    }
+
+    func testFirstScanFailureShowsNoAlertWithTheOldEnterCodeScreen() {
+        let resetService = ScriptedResetPinService()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: makeFlow(usesNewEnterCodeScreen: false))
+        var result: Result<String, TangemSdkError>?
+        controller.start(codeType: .accessCode, cardId: nil) { result = $0 }
+
+        resetService.states.send(.needScanResetCard)
+        resetService.errors.send(.noActiveBackup)
+
+        XCTAssertTrue(viewDelegate.alerts.isEmpty)
+        XCTAssertNil(result)
+    }
+
+    func testFirstScanFailureUnrelatedToTheResetShowsNoAlert() {
+        let resetService = ScriptedResetPinService()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(viewDelegate: viewDelegate, resetService: resetService, flow: makeFlow(usesNewEnterCodeScreen: true))
+        var result: Result<String, TangemSdkError>?
+        controller.start(codeType: .accessCode, cardId: nil) { result = $0 }
+
+        resetService.states.send(.needScanResetCard)
+        resetService.errors.send(.nfcTimeout)
+
+        XCTAssertTrue(viewDelegate.alerts.isEmpty)
+        XCTAssertNil(result)
+    }
+
+    func testAlertContinuesAtOnceWithoutAScreen() {
+        let viewDelegate = makeDefaultViewDelegate()
+        var hasContinued = false
+
+        viewDelegate.showAlert("Title", message: "Message", buttonTitle: "Button") { hasContinued = true }
+
+        XCTAssertTrue(hasContinued)
     }
 
     func testNewStatesHandTheFlowToTheDefaultDelegate() {
@@ -396,6 +501,16 @@ final class ResetCodesFlowTests: XCTestCase {
         UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: showsIntro, supportHandler: nil, analyticsHandler: nil)
     }
 
+    private func makeFlow(usesNewEnterCodeScreen: Bool, analyticsHandler: TangemSdkAnalyticsHandler? = nil) -> UserCodeFlow {
+        UserCodeFlow(
+            usesNewFlow: false,
+            showsResetCodesIntro: false,
+            usesNewEnterCodeScreen: usesNewEnterCodeScreen,
+            supportHandler: nil,
+            analyticsHandler: analyticsHandler
+        )
+    }
+
     private func makeOldFlow(showsIntro: Bool = false) -> UserCodeFlow {
         UserCodeFlow(usesNewFlow: false, showsResetCodesIntro: showsIntro, supportHandler: nil, analyticsHandler: nil)
     }
@@ -414,10 +529,17 @@ private final class RecordingResetCodesViewDelegate: ResetCodesViewDelegate {
 
     func showError(_ error: TangemSdkError) {}
 
-    private(set) var alerts = 0
+    private(set) var alerts: [Alert] = []
 
-    func showAlert(_ title: String, message: String, onContinue: @escaping () -> Void) {
-        alerts += 1
+    func showAlert(_ title: String, message: String, buttonTitle: String, onContinue: @escaping () -> Void) {
+        alerts.append(Alert(title: title, message: message, buttonTitle: buttonTitle, onContinue: onContinue))
+    }
+
+    struct Alert {
+        let title: String
+        let message: String
+        let buttonTitle: String
+        let onContinue: () -> Void
     }
 
     func hide(completion: (() -> Void)?) {
@@ -463,8 +585,8 @@ private final class ForwardingResetCodesViewDelegate: ResetCodesViewDelegate {
         base?.showError(error)
     }
 
-    func showAlert(_ title: String, message: String, onContinue: @escaping () -> Void) {
-        base?.showAlert(title, message: message, onContinue: onContinue)
+    func showAlert(_ title: String, message: String, buttonTitle: String, onContinue: @escaping () -> Void) {
+        base?.showAlert(title, message: message, buttonTitle: buttonTitle, onContinue: onContinue)
     }
 
     func hide(completion: (() -> Void)?) {

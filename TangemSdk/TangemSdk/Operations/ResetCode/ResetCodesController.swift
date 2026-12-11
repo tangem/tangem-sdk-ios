@@ -96,7 +96,12 @@ public class ResetCodesController {
                         }
                         viewDelegate.setState(.success(request))
                     } else {
-                        viewDelegate.showAlert(newState.messageTitle, message: newState.messageBody, onContinue: onFinish)
+                        viewDelegate.showAlert(
+                            newState.messageTitle,
+                            message: newState.messageBody,
+                            buttonTitle: "common_ok".localized,
+                            onContinue: onFinish
+                        )
                     }
                 default:
                     if let request = makeRequest(for: newState) {
@@ -113,8 +118,20 @@ public class ResetCodesController {
                 guard let self, let screen = resetService.currentState.screenIdentifier else { return }
 
                 userCodeFlow.analytics.logScanFailure(error, on: screen)
+
+                if let codeType, let reason = userCodeFlow.forgotCodePolicy.resetUnavailabilityReason(for: error, at: resetService.currentState, codeType: codeType) {
+                    showResetUnavailableAlert(for: reason)
+                }
             }
             .store(in: &bag)
+    }
+
+    private func showResetUnavailableAlert(for reason: UserCodeResetUnavailabilityReason) {
+        userCodeFlow.analytics.log(.resetCodesUnavailable(reason: reason.analyticsReason))
+
+        viewDelegate.showAlert(reason.title, message: reason.message, buttonTitle: reason.buttonTitle) { [weak self] in
+            self?.finish(with: .failure(.userCancelled))
+        }
     }
 
     private func saveNewAccessCodeAndFinish() {

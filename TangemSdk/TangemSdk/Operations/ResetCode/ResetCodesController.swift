@@ -135,13 +135,13 @@ public class ResetCodesController {
     }
 
     private func saveNewAccessCodeAndFinish() {
-        guard let cardId, !newCode.isEmpty else {
+        guard let resetPinCard = resetService.resetPinCard, !newCode.isEmpty else {
             handleContinue(.success(false))
             return
         }
 
         Task { @MainActor in
-            await self.accessCodeSaver.save(self.newCode, cardId: cardId)
+            await self.accessCodeSaver.save(self.newCode, cardId: resetPinCard.cardId, batchId: resetPinCard.batchId)
             self.handleContinue(.success(false))
         }
     }

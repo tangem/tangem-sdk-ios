@@ -11,15 +11,12 @@ import Foundation
 struct AccessCodeSystemPasswordSaver {
     let config: Config
 
-    func save(_ accessCode: String, cardId: String) async {
+    func save(_ accessCode: String, cardId: String, batchId: String?) async {
         guard config.usesPasswordManager, let domain = config.passwordManagerDomain else {
             return
         }
 
-        let device = AccessCodeSystemPasswordCredential.Device(
-            cardId: cardId,
-            kind: config.productType == .ring ? .ring : .card
-        )
+        let device = makeDevice(cardId: cardId, batchId: batchId)
         let credential = AccessCodeSystemPasswordCredential(device: device, accessCode: accessCode)
 
         do {
@@ -27,5 +24,14 @@ struct AccessCodeSystemPasswordSaver {
         } catch {
             Log.error(error)
         }
+    }
+
+    func makeDevice(cardId: String, batchId: String?) -> AccessCodeSystemPasswordCredential.Device {
+        let isRing = batchId.map(BatchId.isRing) ?? (config.productType == .ring)
+
+        return AccessCodeSystemPasswordCredential.Device(
+            cardId: cardId,
+            kind: isRing ? .ring : .card
+        )
     }
 }

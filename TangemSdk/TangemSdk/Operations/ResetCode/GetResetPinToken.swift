@@ -45,13 +45,15 @@ final class GetResetPinTokenCommand: Command {
     func deserialize(with environment: SessionEnvironment, from apdu: ResponseApdu) throws -> ResetPinCard {
         let decoder = try createTlvDecoder(environment: environment, apdu: apdu)
 
-        guard let isAccessCodeSet = environment.card?.isAccessCodeSet,
+        guard let batchId = environment.card?.batchId,
+              let isAccessCodeSet = environment.card?.isAccessCodeSet,
               let isPasscodeSet = environment.card?.isPasscodeSet else {
             throw TangemSdkError.missingPreflightRead
         }
 
         let card = ResetPinCard(
             cardId: try decoder.decode(.cardId),
+            batchId: batchId,
             backupKey: try decoder.decode(.primaryCardLinkingKey),
             attestSignature: try decoder.decode(.backupAttestSignature),
             token: try decoder.decode(.challenge),

@@ -16,6 +16,8 @@ public class ResetPinService {
     public var error: TangemSdkError? { _error.value }
     public var errorPublisher: AnyPublisher<TangemSdkError?, Never> { _error.eraseToAnyPublisher() }
 
+    var resetPinCard: ResetPinCard? { repo.resetPinCard }
+
     private var session: CardSession?
     private let config: Config
     private let viewDelegateFactory: ViewDelegateFactory
@@ -319,6 +321,7 @@ enum CardType {
 
 struct ResetPinCard {
     let cardId: String
+    let batchId: String
     let backupKey: Data
     let attestSignature: Data
     let token: Data

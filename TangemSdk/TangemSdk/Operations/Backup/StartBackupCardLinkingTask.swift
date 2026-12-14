@@ -153,8 +153,13 @@ final class StartBackupCardLinkingTask: CardSessionRunnable {
 
 public enum BatchId {
     private static let detached: [String] = ["AC01", "AC02", "CB95"]
+    private static let ringPrefix = "BA"
 
     public static func isDetached(_ batchId: String) -> Bool {
         BatchId.detached.contains(batchId)
+    }
+
+    public static func isRing(_ batchId: String) -> Bool {
+        batchId.hasPrefix(BatchId.ringPrefix)
     }
 }

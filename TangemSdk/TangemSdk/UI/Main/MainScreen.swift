@@ -92,6 +92,7 @@ struct MainScreen: View {
                 }
             )
             .userCodeScreen(.enterUserCode, flow: request.userCodeFlow)
+            .id(ObjectIdentifier(request))
             .transition(.opacity.animation(.easeInOut))
         }
     }

@@ -86,9 +86,9 @@ struct MainScreen: View {
                 subtitle: enterCodeSubtitle(for: request),
                 placeholder: request.type.name,
                 forgotCodeAvailability: request.forgotCodeAvailability,
+                showsEdgeSpacesHint: viewModel.showsEdgeSpacesHint(for: request),
                 completion: { result, inputMethod in
-                    request.userCodeFlow.analytics.deliverEnterCodeResult(result, type: request.type, inputMethod: inputMethod)
-                    request.handle(result)
+                    viewModel.handleEnterCodeResult(request: request, result: result, inputMethod: inputMethod)
                 }
             )
             .userCodeScreen(.enterUserCode, flow: request.userCodeFlow)

@@ -82,6 +82,8 @@ public struct Config {
 
     public var usesPasswordManager: Bool = true
 
+    public var keepsAccessCodeEdgeSpaces: Bool = false
+
     public var passwordManagerDomain: String?
 
     /// Development API toggle

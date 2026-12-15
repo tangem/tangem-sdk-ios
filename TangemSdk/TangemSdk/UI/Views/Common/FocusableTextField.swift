@@ -14,14 +14,33 @@ struct FocusableTextField: View {
     let shouldBecomeFirstResponder: Bool
     let text: Binding<String>
     var onCommit: () -> Void = {}
-    var prompt: Text?
     var allowsAutofill: Bool = true
+    var allowsPaste: Bool = true
 
     @FocusState private var focusedField: Field?
+    @State private var focusRequest: Int = 0
     @StateObject private var model: FocusableTextFieldModel = .init()
 
     var body: some View {
-        SecureField("", text: text, prompt: prompt)
+        if allowsPaste {
+            secureField
+        } else {
+            unpastableField
+        }
+    }
+
+    private var unpastableField: some View {
+        UnpastableSecureField(text: text, focusRequest: focusRequest, onCommit: onCommit)
+            .onAppear(perform: model.onAppear)
+            .onReceive(model.focusPublisher) { _ in
+                if shouldBecomeFirstResponder {
+                    focusRequest += 1
+                }
+            }
+    }
+
+    private var secureField: some View {
+        SecureField("", text: text)
             .onSubmit(onCommit)
             .focused($focusedField, equals: .secure)
             .keyboardType(.default)
@@ -41,14 +60,14 @@ struct FocusableTextField: View {
         shouldBecomeFirstResponder: Bool,
         text: Binding<String>,
         onCommit: @escaping () -> Void = {},
-        prompt: Text? = nil,
-        allowsAutofill: Bool = true
+        allowsAutofill: Bool = true,
+        allowsPaste: Bool = true
     ) {
         self.shouldBecomeFirstResponder = shouldBecomeFirstResponder
         self.text = text
         self.onCommit = onCommit
-        self.prompt = prompt
         self.allowsAutofill = allowsAutofill
+        self.allowsPaste = allowsPaste
     }
 }
 

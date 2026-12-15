@@ -15,9 +15,12 @@ final class UserCodeFlow {
     let usesNewEnterCodeScreen: Bool
     let forgotCodePolicy: ForgotCodePolicy
     let usesPasswordManager: Bool
+    let keepsAccessCodeEdgeSpaces: Bool
     let analytics: UserCodeAnalytics
 
     var isSupportAvailable: Bool { supportHandler != nil }
+
+    var edgeSpacesTracker: UserCodeEdgeSpacesTracker
 
     private let supportHandler: TangemSdkSupportHandler?
 
@@ -27,19 +30,22 @@ final class UserCodeFlow {
         usesNewEnterCodeScreen: Bool = false,
         alwaysShowsForgotCode: Bool = false,
         usesPasswordManager: Bool = true,
+        keepsAccessCodeEdgeSpaces: Bool = false,
         supportHandler: TangemSdkSupportHandler?,
         analyticsHandler: TangemSdkAnalyticsHandler?
     ) {
         self.usesNewFlow = usesNewFlow
         self.showsResetCodesIntro = showsResetCodesIntro && usesNewFlow
         self.usesNewEnterCodeScreen = usesNewEnterCodeScreen
-        self.forgotCodePolicy = ForgotCodePolicy(
+        forgotCodePolicy = ForgotCodePolicy(
             usesNewEnterCodeScreen: usesNewEnterCodeScreen,
             alwaysShowsForgotCode: alwaysShowsForgotCode
         )
         self.usesPasswordManager = usesPasswordManager
+        self.keepsAccessCodeEdgeSpaces = keepsAccessCodeEdgeSpaces
         self.supportHandler = supportHandler
         analytics = UserCodeAnalytics(handler: analyticsHandler)
+        edgeSpacesTracker = UserCodeEdgeSpacesTracker(keepsAccessCodeEdgeSpaces: keepsAccessCodeEdgeSpaces)
     }
 
     func usesNewDesign(on screen: TangemSdkIdentifier.Screen?) -> Bool {

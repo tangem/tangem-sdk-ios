@@ -46,6 +46,7 @@ final class EnterUserCodeViewTests: XCTestCase {
             subtitle: "",
             placeholder: "",
             forgotCodeAvailability: forgotCodeAvailability,
+            showsEdgeSpacesHint: false,
             completion: completion
         )
     }

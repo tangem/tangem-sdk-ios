@@ -19,10 +19,31 @@ struct ChangeUserCodeView: View {
     @State private var code: String = ""
     @State private var confirmation: String = ""
     @State private var error: String = ""
+    @State private var edgeSpacesWarnedCode: String?
     @State private var isContinueDisabled: Bool = true
     @State private var validationTimer: Timer? = nil
 
     @EnvironmentObject var style: TangemSdkStyle
+    @Environment(\.userCodeFlow) private var userCodeFlow
+
+    private var keepsAccessCodeEdgeSpaces: Bool {
+        userCodeFlow?.keepsAccessCodeEdgeSpaces ?? false
+    }
+
+    private var allowsPaste: Bool {
+        !(type == .accessCode && keepsAccessCodeEdgeSpaces)
+    }
+
+    private var showsEdgeSpacesWarning: Bool {
+        edgeSpacesWarnedCode == code
+    }
+
+    private var validator: ChangeUserCodeValidator {
+        ChangeUserCodeValidator(
+            type: type,
+            normalizer: UserCodeNormalizer(keepsAccessCodeEdgeSpaces: keepsAccessCodeEdgeSpaces)
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -37,20 +58,26 @@ struct ChangeUserCodeView: View {
                 title: placeholder,
                 text: $code.onUpdate(scheduleValidation),
                 onCommit: onDone,
-                shouldBecomeFirstResponder: true
+                shouldBecomeFirstResponder: true,
+                allowsPaste: allowsPaste
             )
             .padding(.top, 16)
 
             FloatingTextField(
                 title: confirmationPlaceholder,
                 text: $confirmation.onUpdate(scheduleValidation),
-                onCommit: onDone
+                onCommit: onDone,
+                allowsPaste: allowsPaste
             )
             .padding(.top, 8)
 
             Text(error)
                 .font(.system(size: 13))
                 .foregroundColor(style.colors.errorTint)
+
+            if showsEdgeSpacesWarning {
+                UserCodeEdgeSpacesHint(text: "user_code_edge_spaces_warning".localized)
+            }
 
             VStack(spacing: 0) {
                 Spacer()
@@ -72,9 +99,18 @@ struct ChangeUserCodeView: View {
     }
 
     private func onDone() {
-        if !isContinueDisabled {
+        guard !isContinueDisabled else {
+            return
+        }
+
+        switch validator.submit(code: code, confirmation: confirmation, warnedCode: edgeSpacesWarnedCode) {
+        case .blocked:
+            break
+        case .showEdgeSpacesWarning:
+            edgeSpacesWarnedCode = code
+        case .proceed(let validCode):
             UIApplication.shared.endEditing()
-            completion(.success(code.trim()))
+            completion(.success(validCode))
         }
     }
 
@@ -84,30 +120,19 @@ struct ChangeUserCodeView: View {
     }
 
     private func validateInput(_ timer: Timer? = nil) {
-        let trimmedCode = code.trim()
-        let trimmedConfirmation = confirmation.trim()
-
-        guard !trimmedCode.isEmpty, !trimmedConfirmation.isEmpty else {
-            error = ""
-            isContinueDisabled = true
-            return
-        }
-
-        if code != confirmation {
-            error = "pin_confirm_error_format".localized
-            isContinueDisabled = true
-            return
-        }
-
-        if trimmedCode.count < UserCodeType.minLength {
-            error = type.shortLengthErrorMessage
-            isContinueDisabled = true
-            return
-        }
-
         error = ""
-        isContinueDisabled = false
-        return
+        isContinueDisabled = true
+
+        switch validator.validate(code: code, confirmation: confirmation) {
+        case .empty:
+            break
+        case .mismatch:
+            error = "pin_confirm_error_format".localized
+        case .tooShort:
+            error = type.shortLengthErrorMessage
+        case .valid:
+            isContinueDisabled = false
+        }
     }
 }
 

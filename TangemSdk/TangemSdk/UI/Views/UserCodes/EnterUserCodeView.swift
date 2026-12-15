@@ -13,6 +13,7 @@ struct EnterUserCodeView: View {
     let subtitle: String
     let placeholder: String
     let forgotCodeAvailability: ForgotCodeAvailability
+    let showsEdgeSpacesHint: Bool
     let completion: (Result<String, TangemSdkError>, TangemSdkIdentifier.InputMethod) -> Void
 
     @EnvironmentObject var style: TangemSdkStyle
@@ -22,9 +23,14 @@ struct EnterUserCodeView: View {
     @State private var code: String = ""
     @State private var inputMethod: TangemSdkIdentifier.InputMethod = .typed
     @State private var isResetAlertPresented: Bool = false
+    @State private var isEdgeSpacesHintDismissed: Bool = false
 
     private var isContinueDisabled: Bool {
         code.trim().isEmpty
+    }
+
+    private var isEdgeSpacesHintVisible: Bool {
+        showsEdgeSpacesHint && !isEdgeSpacesHintDismissed
     }
 
     private var showsForgotButton: Bool {
@@ -57,6 +63,7 @@ struct EnterUserCodeView: View {
         }
         .onChange(of: code) { [oldCode = code] newCode in
             inputMethod = UserCodeInputMethodDetector.inputMethod(from: oldCode, to: newCode)
+            isEdgeSpacesHintDismissed = true
         }
     }
 
@@ -68,6 +75,11 @@ struct EnterUserCodeView: View {
 
                     VStack(alignment: .leading, spacing: 0) {
                         codeField
+
+                        if isEdgeSpacesHintVisible {
+                            edgeSpacesHint
+                                .padding(.top, 8)
+                        }
 
                         if showsForgotButton {
                             forgotLink
@@ -115,20 +127,18 @@ struct EnterUserCodeView: View {
     }
 
     private var codeField: some View {
-        FocusableTextField(
-            shouldBecomeFirstResponder: true,
+        FloatingTextField(
+            title: placeholder,
             text: $code,
             onCommit: onDone,
-            prompt: Text(placeholder).foregroundColor(Color(UIColor.UserCodeDesign.textTertiary)),
+            shouldBecomeFirstResponder: true,
             allowsAutofill: userCodeFlow?.usesPasswordManager ?? true
         )
-        .font(.subheadline)
         .tint(Color(UIColor.UserCodeDesign.textStatusInfo))
-        .padding(.vertical, 10)
-        .overlay(alignment: .bottom) {
-            Color(UIColor.UserCodeDesign.borderTertiary)
-                .frame(height: 1)
-        }
+    }
+
+    private var edgeSpacesHint: some View {
+        UserCodeEdgeSpacesHint(text: "user_code_edge_spaces_wrong_code_hint".localized)
     }
 
     private var forgotLink: some View {
@@ -173,6 +183,10 @@ struct EnterUserCodeView: View {
 
                     codeInput
                         .padding(.top, 16)
+
+                    if isEdgeSpacesHintVisible {
+                        edgeSpacesHint
+                    }
 
                     SecurityNoticeView()
                         .padding(.top, 8)
@@ -260,8 +274,7 @@ struct EnterUserCodeView: View {
         UIApplication.shared.endEditing()
         isLoading = true
 
-        let userCode = code.trim()
-        completion(.success(userCode), inputMethod)
+        completion(.success(code), inputMethod)
     }
 }
 
@@ -274,6 +287,7 @@ struct EnterUserCodeView: View {
             subtitle: "0000 1111 2222 3333 444",
             placeholder: "Enter code",
             forgotCodeAvailability: .available,
+            showsEdgeSpacesHint: false,
             completion: { _, _ in }
         )
         EnterUserCodeView(
@@ -281,6 +295,7 @@ struct EnterUserCodeView: View {
             subtitle: "0000 1111 2222 3333 444",
             placeholder: "Enter code",
             forgotCodeAvailability: .available,
+            showsEdgeSpacesHint: false,
             completion: { _, _ in }
         )
         .preferredColorScheme(.dark)
@@ -294,6 +309,7 @@ struct EnterUserCodeView: View {
         subtitle: "The code you created during wallet setup\nfor your device ••0000",
         placeholder: "Access Code",
         forgotCodeAvailability: .available,
+        showsEdgeSpacesHint: false,
         completion: { _, _ in }
     )
     .environment(\.userCodeFlow, UserCodeFlow(
@@ -307,12 +323,34 @@ struct EnterUserCodeView: View {
     .environmentObject(TangemSdkStyle().withUserCodeDesign())
 }
 
+#Preview("New design, edge spaces hint") {
+    EnterUserCodeView(
+        title: "Enter access code",
+        subtitle: "The code you created during wallet setup\nfor your device ••0000",
+        placeholder: "Access Code",
+        forgotCodeAvailability: .available,
+        showsEdgeSpacesHint: true,
+        completion: { _, _ in }
+    )
+    .environment(\.userCodeFlow, UserCodeFlow(
+        usesNewFlow: false,
+        showsResetCodesIntro: false,
+        usesNewEnterCodeScreen: true,
+        keepsAccessCodeEdgeSpaces: true,
+        supportHandler: nil,
+        analyticsHandler: nil
+    ))
+    .environment(\.userCodeScreen, .enterUserCode)
+    .environmentObject(TangemSdkStyle().withUserCodeDesign())
+}
+
 #Preview("New design, code cannot be reset") {
     EnterUserCodeView(
         title: "Enter access code",
         subtitle: "The code you created during wallet setup\nfor your device ••0000",
         placeholder: "Access Code",
         forgotCodeAvailability: .blocked(.recoveryDisabled),
+        showsEdgeSpacesHint: false,
         completion: { _, _ in }
     )
     .environment(\.userCodeFlow, UserCodeFlow(

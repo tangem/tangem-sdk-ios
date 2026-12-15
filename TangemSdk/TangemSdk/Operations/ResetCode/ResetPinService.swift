@@ -37,7 +37,8 @@ public class ResetPinService {
 
     public func setAccessCode(_ code: String) throws {
         repo.accessCode = nil
-        let code = code.trim()
+        let code = UserCodeNormalizer(keepsAccessCodeEdgeSpaces: config.keepsAccessCodeEdgeSpaces)
+            .normalize(code, type: .accessCode)
 
         if config.handleErrors {
             guard !code.isEmpty else {

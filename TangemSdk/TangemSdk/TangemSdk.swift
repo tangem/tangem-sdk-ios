@@ -880,6 +880,7 @@ extension TangemSdk {
                 usesNewEnterCodeScreen: config.usesNewEnterUserCodeScreen,
                 alwaysShowsForgotCode: config.alwaysShowsForgotUserCode,
                 usesPasswordManager: config.usesPasswordManager,
+                keepsAccessCodeEdgeSpaces: config.keepsAccessCodeEdgeSpaces,
                 supportHandler: supportHandler,
                 analyticsHandler: analyticsHandler
             )

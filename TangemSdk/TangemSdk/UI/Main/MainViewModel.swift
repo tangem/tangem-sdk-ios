@@ -30,3 +30,23 @@ extension MainViewModel {
         }
     }
 }
+
+@MainActor
+extension MainViewModel {
+    func showsEdgeSpacesHint(for request: UserCodeRequest) -> Bool {
+        request.userCodeFlow.edgeSpacesTracker.hasEdgeSpaces(for: request.type)
+    }
+
+    func handleEnterCodeResult(
+        request: UserCodeRequest,
+        result: Result<String, TangemSdkError>,
+        inputMethod: TangemSdkIdentifier.InputMethod
+    ) {
+        let flow = request.userCodeFlow
+        let normalizer = UserCodeNormalizer(keepsAccessCodeEdgeSpaces: flow.keepsAccessCodeEdgeSpaces)
+
+        flow.edgeSpacesTracker.track(result, type: request.type)
+        flow.analytics.deliverEnterCodeResult(result, type: request.type, inputMethod: inputMethod)
+        request.handle(result.map { normalizer.normalize($0, type: request.type) })
+    }
+}

@@ -14,6 +14,8 @@ struct FloatingTextField: View {
     let text: Binding<String>
     var onCommit: () -> Void = {}
     var shouldBecomeFirstResponder: Bool = false
+    var allowsAutofill: Bool = true
+    var allowsPaste: Bool = true
 
     @EnvironmentObject private var style: TangemSdkStyle
 
@@ -22,7 +24,9 @@ struct FloatingTextField: View {
         FocusableTextField(
             shouldBecomeFirstResponder: shouldBecomeFirstResponder,
             text: text,
-            onCommit: onCommit
+            onCommit: onCommit,
+            allowsAutofill: allowsAutofill,
+            allowsPaste: allowsPaste
         )
     }
 

@@ -143,7 +143,8 @@ public class BackupService {
 
     public func setAccessCode(_ code: String) async throws {
         repo.data.accessCode = nil
-        let code = code.trim()
+        let code = UserCodeNormalizer(keepsAccessCodeEdgeSpaces: config.keepsAccessCodeEdgeSpaces)
+            .normalize(code, type: .accessCode)
 
         if handleErrors {
             guard !code.isEmpty else {

@@ -102,23 +102,27 @@ public final class AttestationTask: CardSessionRunnable {
 
         // [REDACTED_TODO_COMMENT]
         /*
-         let command = AttestCardFirmwareCommand(
-             codePageAddress: 0, codePageCount: 0, challenge: nil
-         )
-         command.run(in: session) { result in
-             switch result {
-             case .success:
-                 self.currentAttestationStatus.firmwareAttestation = .verified
-                 self.runOnlineAttestation(session, completion)
-             case .failure(let error):
-                 if case TangemSdkError.cardVerificationFailed = error {
-                     self.currentAttestationStatus.firmwareAttestation = .failed
-                 }
+         let requests = [1 ..< 1000, 1000 ..< 2000, 2000 ..< 3000].map { addressRange in
+             AttestCardFirmwareTask.Request(codePageAddress: Int.random(in: addressRange), codePageCount: 1)
+         }
 
-                 completion(.failure(error))
+         let task = AttestCardFirmwareTask(requests: requests)
+         task.run(in: session) { result in
+             switch result {
+             case .success(let responses):
+                 for (request, response) in zip(requests, responses) {
+                     Log.debug(
+                         "Firmware attestation: address \(request.codePageAddress), pages \(request.codePageCount), challenge \(response.challenge.hexString), hash \(response.codeHash.hexString)"
+                     )
+                 }
+             case .failure(.userCancelled):
+                 completion(.failure(.userCancelled))
+                 return
+             case .failure(let error):
+                 Log.error("Firmware attestation failed: \(error)")
              }
 
-             withExtendedLifetime(command) {}
+             self.runOnlineAttestation(session, completion)
          }
           */
     }

@@ -9,12 +9,12 @@
 import SwiftUI
 
 extension View {
-    func userCodeScreen(_ screen: TangemSdkIdentifier.Screen?, flow: UserCodeFlow?) -> some View {
+    func userCodeScreen(_ screen: TangemSdkIdentifier.Screen?, flow: UserCodeFlow?, codeType: UserCodeType? = nil) -> some View {
         environment(\.userCodeFlow, flow)
             .environment(\.userCodeScreen, screen)
             .task(id: screen) {
                 if let screen {
-                    flow?.analytics.deliverScreenOpened(screen)
+                    flow?.analytics.deliverScreenOpened(screen, codeType: codeType)
                 }
             }
     }

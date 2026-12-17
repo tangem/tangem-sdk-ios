@@ -56,14 +56,32 @@ final class UserCodeAnalyticsTests: XCTestCase {
         XCTAssertEqual(handler.events, [.userCodeSubmitted(inputMethod: .autofill)])
     }
 
+    func testTheNewCodeScreenOfAnAccessCodeChangeIsLogged() {
+        let handler = UserCodeHandlerMock()
+        let analytics = UserCodeAnalytics(handler: handler)
+
+        analytics.deliverScreenOpened(.changeUserCodeNewCode, codeType: .accessCode)
+
+        XCTAssertEqual(handler.events, [.screenOpened(.changeUserCodeNewCode)])
+    }
+
+    func testTheNewCodeScreenOfAPasscodeChangeIsNotLogged() {
+        let handler = UserCodeHandlerMock()
+        let analytics = UserCodeAnalytics(handler: handler)
+
+        analytics.deliverScreenOpened(.changeUserCodeNewCode, codeType: .passcode)
+
+        XCTAssertEqual(handler.events, [])
+    }
+
     func testAttemptsAreCountedUntilTheCodeIsAccepted() {
         let handler = UserCodeHandlerMock()
         let analytics = UserCodeAnalytics(handler: handler)
 
-        analytics.deliverScreenOpened(.enterUserCode)
+        analytics.deliverScreenOpened(.enterUserCode, codeType: .accessCode)
         analytics.deliverEnterCodeResult(.success("wrong"), type: .accessCode, inputMethod: .typed)
         analytics.logRejectedCode(of: .accessCode)
-        analytics.deliverScreenOpened(.enterUserCode)
+        analytics.deliverScreenOpened(.enterUserCode, codeType: .accessCode)
         analytics.deliverEnterCodeResult(.success("code"), type: .accessCode, inputMethod: .autofill)
         analytics.logAcceptedAccessCode()
 
@@ -84,7 +102,7 @@ final class UserCodeAnalyticsTests: XCTestCase {
         analytics.logRejectedCode(of: .accessCode)
         analytics.deliverEnterCodeResult(.success("code"), type: .accessCode, inputMethod: .typed)
         analytics.logAcceptedAccessCode()
-        analytics.deliverScreenOpened(.enterUserCode)
+        analytics.deliverScreenOpened(.enterUserCode, codeType: .accessCode)
         analytics.deliverEnterCodeResult(.success("code"), type: .accessCode, inputMethod: .typed)
         analytics.logAcceptedAccessCode()
 
@@ -102,7 +120,7 @@ final class UserCodeAnalyticsTests: XCTestCase {
         analytics.deliverEnterCodeResult(.success("wrong"), type: .accessCode, inputMethod: .typed)
         analytics.logRejectedCode(of: .accessCode)
         analytics.deliverEnterCodeResult(.failure(.userForgotTheCode), type: .accessCode, inputMethod: .typed)
-        analytics.deliverScreenOpened(.enterUserCode)
+        analytics.deliverScreenOpened(.enterUserCode, codeType: .accessCode)
         analytics.deliverEnterCodeResult(.success("code"), type: .accessCode, inputMethod: .typed)
         analytics.logAcceptedAccessCode()
 

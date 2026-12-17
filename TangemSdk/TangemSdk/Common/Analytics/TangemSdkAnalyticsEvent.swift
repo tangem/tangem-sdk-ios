@@ -15,6 +15,7 @@ public enum TangemSdkAnalyticsEvent: Equatable, Sendable {
     case userCodeRejected(attempt: Int)
     case userCodeAccepted(attempt: Int, inputMethod: TangemSdkIdentifier.InputMethod)
     case resetCodesFinished
+    case resetCodesAccessCodeSaveRequested
     case resetCodesUnavailable(reason: TangemSdkIdentifier.ResetUnavailableReason)
     case resetCodesScanFailed(errorCode: Int, screen: TangemSdkIdentifier.Screen)
     case resetCodesScanTimedOut(screen: TangemSdkIdentifier.Screen)

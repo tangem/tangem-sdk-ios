@@ -898,7 +898,7 @@ public class CardSession {
             resetService: resetService,
             viewDelegate: viewDelegate,
             userCodeFlow: environment.userCodeFlow,
-            accessCodeSaver: AccessCodeSystemPasswordSaver(config: config)
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: config, reason: .reset)
         )
         resetCodesController!.cardIdDisplayFormat = config.cardIdDisplayFormat
         resetCodesController!.start(codeType: type, cardId: cardId, completion: completion)

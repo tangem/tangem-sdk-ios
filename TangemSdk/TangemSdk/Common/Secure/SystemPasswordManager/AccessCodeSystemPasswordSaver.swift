@@ -10,17 +10,38 @@ import Foundation
 
 struct AccessCodeSystemPasswordSaver {
     let config: Config
+    let reason: Reason
+    var passwordManagerFactory: any SystemPasswordSavingFactory = SystemPasswordManagerServiceFactory()
 
-    func save(_ accessCode: String, cardId: String, batchId: String?) async {
-        guard config.usesPasswordManager, let domain = config.passwordManagerDomain else {
+    var domain: String? {
+        guard isReasonEnabled else {
+            return nil
+        }
+
+        return config.passwordManagerDomain
+    }
+
+    private var isReasonEnabled: Bool {
+        switch reason {
+        case .creation:
+            config.usesPasswordManager
+        case .reset:
+            config.showsResetCodesIntro
+        }
+    }
+
+    func save(_ accessCode: String, cardId: String, batchId: String?, onSaveRequested: () async -> Void) async {
+        guard let domain else {
             return
         }
 
         let device = makeDevice(cardId: cardId, batchId: batchId)
         let credential = AccessCodeSystemPasswordCredential(device: device, accessCode: accessCode)
 
+        await onSaveRequested()
+
         do {
-            try await SystemPasswordManagerService(domain: domain).save(credential)
+            try await passwordManagerFactory.make(domain: domain).save(credential)
         } catch {
             Log.error(error)
         }
@@ -33,5 +54,12 @@ struct AccessCodeSystemPasswordSaver {
             cardId: cardId,
             kind: isRing ? .ring : .card
         )
+    }
+}
+
+extension AccessCodeSystemPasswordSaver {
+    enum Reason {
+        case creation
+        case reset
     }
 }

@@ -19,15 +19,12 @@ final class SystemPasswordManagerService: Sendable {
     }
 }
 
-// MARK: - Internal
+// MARK: - SystemPasswordSaving
 
-extension SystemPasswordManagerService {
-    func save(
-        _ credential: some SystemPasswordCredential,
-        anchor: UIWindow? = nil
-    ) async throws(SystemPasswordManagerError) {
+extension SystemPasswordManagerService: SystemPasswordSaving {
+    func save(_ credential: some SystemPasswordCredential) async throws(SystemPasswordManagerError) {
         do {
-            try await performSave(credential: credential, anchor: anchor)
+            try await performSave(credential: credential)
         } catch let error as SystemPasswordManagerError {
             throw error
         } catch {
@@ -40,9 +37,9 @@ extension SystemPasswordManagerService {
 // MARK: - Private
 
 private extension SystemPasswordManagerService {
-    func performSave(credential: some SystemPasswordCredential, anchor: UIWindow?) async throws {
+    func performSave(credential: some SystemPasswordCredential) async throws {
         if #available(iOS 26.2, *) {
-            try await saveToCredentialManager(credential: credential, anchor: anchor)
+            try await saveToCredentialManager(credential: credential)
         } else {
             try await addSharedWebCredential(credential: credential)
         }
@@ -50,8 +47,8 @@ private extension SystemPasswordManagerService {
 
     @available(iOS 26.2, *)
     @MainActor
-    func saveToCredentialManager(credential: some SystemPasswordCredential, anchor: UIWindow?) async throws {
-        guard let anchor = anchor ?? UIApplication.shared.foregroundKeyWindow else {
+    func saveToCredentialManager(credential: some SystemPasswordCredential) async throws {
+        guard let anchor = UIApplication.shared.foregroundKeyWindow else {
             throw SystemPasswordManagerError.anchorNotFound
         }
 

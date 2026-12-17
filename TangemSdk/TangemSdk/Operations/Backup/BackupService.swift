@@ -141,7 +141,7 @@ public class BackupService {
         }
     }
 
-    public func setAccessCode(_ code: String) async throws {
+    public func setAccessCode(_ code: String, onSaveRequested: () async -> Void = {}) async throws {
         repo.data.accessCode = nil
         let code = UserCodeNormalizer(keepsAccessCodeEdgeSpaces: config.keepsAccessCodeEdgeSpaces)
             .normalize(code, type: .accessCode)
@@ -168,7 +168,8 @@ public class BackupService {
         updateState()
 
         if let primaryCard = repo.data.primaryCard {
-            await AccessCodeSystemPasswordSaver(config: config).save(code, cardId: primaryCard.cardId, batchId: primaryCard.batchId)
+            let saver = AccessCodeSystemPasswordSaver(config: config, reason: .creation)
+            await saver.save(code, cardId: primaryCard.cardId, batchId: primaryCard.batchId, onSaveRequested: onSaveRequested)
         }
     }
 

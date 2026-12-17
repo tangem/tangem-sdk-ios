@@ -8,6 +8,7 @@
 
 import Combine
 import Foundation
+import os
 import UIKit
 import XCTest
 @testable import TangemSdk
@@ -22,7 +23,7 @@ final class ResetCodesFlowTests: XCTestCase {
                 resetService: ResetPinService(config: Config()),
                 viewDelegate: viewDelegate,
                 userCodeFlow: flow,
-                accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
+                accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config(), reason: .reset)
             )
 
             controller.start(codeType: codeType, cardId: nil) { _ in }
@@ -70,7 +71,7 @@ final class ResetCodesFlowTests: XCTestCase {
             resetService: ResetPinService(config: Config()),
             viewDelegate: viewDelegate,
             userCodeFlow: makeNewFlow(),
-            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config(), reason: .reset)
         )
         controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
 
@@ -234,6 +235,24 @@ final class ResetCodesFlowTests: XCTestCase {
         guard case .success("123456") = result else {
             return XCTFail("Expected the flow to finish with the new access code")
         }
+    }
+
+    func testFinishingTheSuccessScreenLogsTheSaveRequestAndSavesTheNewAccessCode() async {
+        let analytics = UserCodeHandlerMock()
+        let store = AccessCodeStoreSpy()
+        let saved = await finishSuccessScreen(savesAccessCode: true, analytics: analytics, store: store)
+
+        XCTAssertEqual(analytics.events.filter { $0 == .resetCodesAccessCodeSaveRequested }.count, 1)
+        XCTAssertEqual(saved, [AccessCodeStoreSpy.SavedCode(user: "Tangem ••5060", password: "123456", domain: "tangem.com")])
+    }
+
+    func testFinishingTheSuccessScreenLogsNoSaveRequestWhileSavingIsOff() async {
+        let analytics = UserCodeHandlerMock()
+        let store = AccessCodeStoreSpy()
+        let saved = await finishSuccessScreen(savesAccessCode: false, analytics: analytics, store: store)
+
+        XCTAssertFalse(analytics.events.contains(.resetCodesAccessCodeSaveRequested))
+        XCTAssertEqual(saved, [])
     }
 
     func testFinishedIsLoggedOnce() {
@@ -430,7 +449,7 @@ final class ResetCodesFlowTests: XCTestCase {
             resetService: resetService!,
             viewDelegate: viewDelegate,
             userCodeFlow: flow,
-            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config(), reason: .reset)
         )
         controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
 
@@ -464,7 +483,7 @@ final class ResetCodesFlowTests: XCTestCase {
             resetService: ResetPinService(config: Config()),
             viewDelegate: viewDelegate,
             userCodeFlow: makeNewFlow(showsIntro: true),
-            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config(), reason: .reset)
         )
         controller?.start(codeType: .accessCode, cardId: nil) { _ in completed.fulfill() }
 
@@ -479,16 +498,66 @@ final class ResetCodesFlowTests: XCTestCase {
         await fulfillment(of: [logger.deinitsLogged], timeout: 2)
     }
 
+    private func finishSuccessScreen(
+        savesAccessCode: Bool,
+        analytics: UserCodeHandlerMock,
+        store: AccessCodeStoreSpy
+    ) async -> [AccessCodeStoreSpy.SavedCode] {
+        var config = Config()
+        config.passwordManagerDomain = "tangem.com"
+        config.showsResetCodesIntro = savesAccessCode
+        let resetService = ScriptedResetPinService()
+        resetService.scriptedResetPinCard = makeResetPinCard()
+        let viewDelegate = RecordingResetCodesViewDelegate()
+        let controller = makeController(
+            viewDelegate: viewDelegate,
+            resetService: resetService,
+            flow: makeNewFlow(analyticsHandler: analytics),
+            accessCodeSaver: AccessCodeSystemPasswordSaver(config: config, reason: .reset, passwordManagerFactory: store)
+        )
+        let completed = expectation(description: "Reset completed")
+        controller.start(codeType: .accessCode, cardId: "AB01000000045060") { _ in completed.fulfill() }
+
+        guard case .requestCode(let codeRequest) = viewDelegate.states.first else {
+            XCTFail("Expected a code request")
+            return []
+        }
+        codeRequest.handle(.success("123456"))
+        resetService.states.send(.finished)
+
+        guard case .success(let successRequest) = viewDelegate.states.last else {
+            XCTFail("Expected the success screen")
+            return []
+        }
+        successRequest.finish()
+        await fulfillment(of: [completed], timeout: 2)
+
+        return store.saved
+    }
+
     private func makeController(
         viewDelegate: ResetCodesViewDelegate,
         resetService: ResetPinService = ResetPinService(config: Config()),
-        flow: UserCodeFlow
+        flow: UserCodeFlow,
+        accessCodeSaver: AccessCodeSystemPasswordSaver = AccessCodeSystemPasswordSaver(config: Config(), reason: .reset)
     ) -> ResetCodesController {
         ResetCodesController(
             resetService: resetService,
             viewDelegate: viewDelegate,
             userCodeFlow: flow,
-            accessCodeSaver: AccessCodeSystemPasswordSaver(config: Config())
+            accessCodeSaver: accessCodeSaver
+        )
+    }
+
+    private func makeResetPinCard() -> ResetPinCard {
+        ResetPinCard(
+            cardId: "AB01000000045060",
+            batchId: "AC17",
+            backupKey: Data(),
+            attestSignature: Data(),
+            token: Data(),
+            isAccessCodeSet: true,
+            isPasscodeSet: false
         )
     }
 
@@ -497,8 +566,8 @@ final class ResetCodesFlowTests: XCTestCase {
         return viewDelegate as! DefaultResetCodesViewDelegate
     }
 
-    private func makeNewFlow(showsIntro: Bool = false) -> UserCodeFlow {
-        UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: showsIntro, supportHandler: nil, analyticsHandler: nil)
+    private func makeNewFlow(showsIntro: Bool = false, analyticsHandler: TangemSdkAnalyticsHandler? = nil) -> UserCodeFlow {
+        UserCodeFlow(usesNewFlow: true, showsResetCodesIntro: showsIntro, supportHandler: nil, analyticsHandler: analyticsHandler)
     }
 
     private func makeFlow(usesNewEnterCodeScreen: Bool, analyticsHandler: TangemSdkAnalyticsHandler? = nil) -> UserCodeFlow {
@@ -547,9 +616,42 @@ private final class RecordingResetCodesViewDelegate: ResetCodesViewDelegate {
     }
 }
 
+private final class AccessCodeStoreSpy: SystemPasswordSavingFactory {
+    private let state = OSAllocatedUnfairLock(initialState: [SavedCode]())
+
+    var saved: [SavedCode] {
+        state.withLock { $0 }
+    }
+
+    func make(domain: String) -> any SystemPasswordSaving {
+        Store(domain: domain, state: state)
+    }
+
+    struct SavedCode: Equatable {
+        let user: String
+        let password: String
+        let domain: String
+    }
+
+    private struct Store: SystemPasswordSaving {
+        let domain: String
+        let state: OSAllocatedUnfairLock<[SavedCode]>
+
+        func save(_ credential: some SystemPasswordCredential) async throws {
+            let code = SavedCode(user: credential.user, password: credential.password, domain: domain)
+            state.withLock { $0.append(code) }
+        }
+    }
+}
+
 private final class ScriptedResetPinService: ResetPinService {
     let states = CurrentValueSubject<ResetPinService.State, Never>(.needCode)
     let errors = CurrentValueSubject<TangemSdkError?, Never>(nil)
+    var scriptedResetPinCard: ResetPinCard?
+
+    override var resetPinCard: ResetPinCard? {
+        scriptedResetPinCard
+    }
 
     override var currentState: ResetPinService.State {
         states.value

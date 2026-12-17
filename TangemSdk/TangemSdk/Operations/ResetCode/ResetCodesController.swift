@@ -141,7 +141,14 @@ public class ResetCodesController {
         }
 
         Task { @MainActor in
-            await self.accessCodeSaver.save(self.newCode, cardId: resetPinCard.cardId, batchId: resetPinCard.batchId)
+            await self.accessCodeSaver.save(
+                self.newCode,
+                cardId: resetPinCard.cardId,
+                batchId: resetPinCard.batchId,
+                onSaveRequested: { @MainActor in
+                    self.userCodeFlow.analytics.deliver(.resetCodesAccessCodeSaveRequested)
+                }
+            )
             self.handleContinue(.success(false))
         }
     }

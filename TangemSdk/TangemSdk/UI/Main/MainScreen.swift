@@ -51,7 +51,7 @@ struct MainScreen: View {
                         request.handle(result)
                     }
                 )
-                .userCodeScreen(screen, flow: request.userCodeFlow)
+                .userCodeScreen(screen, flow: request.userCodeFlow, codeType: request.type)
                 .transition(.opacity.animation(.easeInOut))
 
             case .changeUserCodeSuccess(let request):

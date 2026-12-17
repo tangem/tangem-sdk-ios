@@ -42,8 +42,12 @@ final class UserCodeAnalytics {
         handler?.log(event)
     }
 
-    func deliverScreenOpened(_ screen: TangemSdkIdentifier.Screen) {
+    func deliverScreenOpened(_ screen: TangemSdkIdentifier.Screen, codeType: UserCodeType?) {
         if screen == .enterUserCode, accessCodeAttempts.hasRejectedAttempts {
+            return
+        }
+
+        if screen == .changeUserCodeNewCode, codeType == .passcode {
             return
         }
 

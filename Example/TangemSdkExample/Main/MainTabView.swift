@@ -140,8 +140,12 @@ struct MainTabView: View {
             attestWalletView
         case .createWallet:
             createWalletView
+        case .createMultiWallet:
+            createMultiWalletView
         case .importWallet:
             importWalletView
+        case .importMultiWallet:
+            importMultiWalletView
         case .signHash, .signHashes, .derivePublicKey:
             hdPathView
         case .getEntropy:
@@ -242,6 +246,52 @@ struct MainTabView: View {
         .orangeBorder()
     }
 
+    private var createMultiWalletView: some View {
+        VStack {
+            Text("Create multi wallet configuration")
+                .font(.headline)
+                .bold()
+
+            multiWalletCurvesPicker
+        }
+        .orangeBorder()
+    }
+
+    private var importMultiWalletView: some View {
+        VStack {
+            Text("Import multi wallet configuration")
+                .font(.headline)
+                .bold()
+
+            multiWalletCurvesPicker
+
+            mnemonicFields
+        }
+        .orangeBorder()
+    }
+
+    @ViewBuilder
+    private var multiWalletCurvesPicker: some View {
+        if viewModel.multiWalletCurveOptions.isEmpty {
+            Text("Scan a card to choose curves")
+                .font(.caption)
+        }
+
+        LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)]) {
+            ForEach(viewModel.multiWalletCurveOptions, id: \.self) { curve in
+                Button {
+                    viewModel.toggleMultiWalletCurve(curve)
+                } label: {
+                    Label(
+                        curve.rawValue,
+                        systemImage: viewModel.multiWalletCurves.contains(curve) ? "checkmark.square.fill" : "square"
+                    )
+                    .font(.caption)
+                }
+            }
+        }
+    }
+
     private var hdPathView: some View {
         VStack {
             Text("Hd path")
@@ -320,10 +370,12 @@ struct MainTabView: View {
             TextField("Optional mnemonic", text: $viewModel.mnemonicString)
                 .textFieldStyle(.roundedBorder)
                 .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
 
             TextField("Optional passphrase", text: $viewModel.passphrase)
                 .textFieldStyle(.roundedBorder)
                 .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
         }
     }
 

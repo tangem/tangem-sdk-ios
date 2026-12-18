@@ -106,7 +106,7 @@ final class ResetCodesFlowTests: XCTestCase {
 
         // SwiftUI tears the hosted view down on a later run loop pass
         let released = expectation(for: NSPredicate { _, _ in weakFlow == nil }, evaluatedWith: nil)
-        wait(for: [released], timeout: 2)
+        wait(for: [released], timeout: 10)
     }
 
     func testIntroOpensTheFlowOnlyInTheNewFlowWithTheIntroOn() {

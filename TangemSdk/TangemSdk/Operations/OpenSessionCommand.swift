@@ -19,6 +19,7 @@ struct OpenSessionResponse {
 class OpenSessionCommand: Command {
     var preflightReadMode: PreflightReadMode { .none }
     var cardSessionEncryption: CardSessionEncryption { .none }
+    var isSecureChannelHandshakeCommand: Bool { true }
 
     private let sessionKeyA: Data
 

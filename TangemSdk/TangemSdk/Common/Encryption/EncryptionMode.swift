@@ -36,6 +36,27 @@ public enum EncryptionMode: String, StringCodable {
         }
     }
 
+    func isStronger(than other: EncryptionMode) -> Bool {
+        guard let level, let otherLevel = other.level else {
+            return false
+        }
+
+        return level > otherLevel
+    }
+
+    private var level: Int? {
+        switch self {
+        case .none:
+            0
+        case .fast:
+            1
+        case .strong:
+            2
+        case .ccmWithSecurityDelay, .ccmWithAccessToken, .ccmWithAsymmetricKeys:
+            nil
+        }
+    }
+
     var aesMode: AesMode {
         switch self {
         case .none:

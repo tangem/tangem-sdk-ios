@@ -27,6 +27,9 @@ public struct CreateWalletResponse: JSONStringConvertible {
  */
 final class CreateWalletCommand: Command {
     var requiresPasscode: Bool { true }
+    var encryptionMode: EncryptionMode {
+        privateKey == nil ? .none : .strong
+    }
     var walletIndex: Int = 0
 
     private let curve: EllipticCurve

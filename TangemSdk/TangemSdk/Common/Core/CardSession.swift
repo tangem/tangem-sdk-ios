@@ -365,9 +365,12 @@ public class CardSession {
             retryOnFail = true
         }
 
+        let wasEncrypted = environment.encryptionKey != nil
         var isCompleted = false
+        let stopObservingTag = PassthroughSubject<Void, Never>()
 
         let subscription = readerTag
+            .prefix(untilOutputFrom: stopObservingTag)
             .filter { $0 != .none }
             .filter { [weak self] tag in
                 guard let self else { return false }
@@ -389,11 +392,22 @@ public class CardSession {
                     return true
                 }
             }
-            .flatMap { _ in apdu.encryptPublisher(
-                encryptionMode: self.environment.encryptionMode,
-                encryptionKey: self.environment.encryptionKey,
-                nonce: self.secureChannelSession?.makeCommandAPDUNonce()
-            ) }
+            .flatMap { _ -> AnyPublisher<CommandApdu, TangemSdkError> in
+                let encryptionKey = self.environment.encryptionKey
+
+                if wasEncrypted, encryptionKey == nil {
+                    Log.session("The encryption key was lost with the tag, do not resend the command without it")
+                    let isV8 = self.environment.card.map { $0.firmwareVersion >= .v8 } ?? false
+                    let error: TangemSdkError = isV8 ? .retrySecureChannelNeeded : .needEncryption
+                    return Fail(error: error).eraseToAnyPublisher()
+                }
+
+                return apdu.encryptPublisher(
+                    encryptionMode: self.environment.encryptionMode,
+                    encryptionKey: encryptionKey,
+                    nonce: self.secureChannelSession?.makeCommandAPDUNonce()
+                )
+            }
             .flatMap { self.reader.sendPublisher(apdu: $0, retryOnFail: retryOnFail) }
             .flatMap { $0.decryptPublisher(
                 encryptionMode: self.environment.encryptionMode,
@@ -402,11 +416,13 @@ public class CardSession {
             ) }
             .sink(receiveCompletion: { [weak self] readerCompletion in
                 isCompleted = true
+                stopObservingTag.send()
                 self?.sendSubscription = []
                 if case .failure(let error) = readerCompletion {
                     completion(.failure(error))
                 }
             }, receiveValue: { [weak self] responseApdu in
+                stopObservingTag.send()
                 self?.sendSubscription = []
                 completion(.success(responseApdu))
             })
@@ -532,7 +548,8 @@ public class CardSession {
             guard let self else { return }
 
             switch readResult {
-            case .success:
+            case .success(let card):
+                Log.session("Card scanned: \(card.cardId), firmware \(card.firmwareVersion.stringValue)")
                 onSessionStarted(self, nil)
             case .failure(let error):
                 switch error {
@@ -566,14 +583,31 @@ public class CardSession {
         secureChannelSession?.reset()
     }
 
+    func elevateLegacyEncryption(to encryptionMode: EncryptionMode) {
+        guard encryptionMode.isStronger(than: environment.encryptionMode) else {
+            return
+        }
+
+        Log.session("Elevate encryption from \(environment.encryptionMode) to \(encryptionMode)")
+        environment.encryptionMode = encryptionMode
+        environment.encryptionKey?.zeroOut()
+        environment.encryptionKey = nil
+    }
+
     func establishEncryptionIfNeeded(
         cardSessionEncryption: CardSessionEncryption,
+        encryptionMode: EncryptionMode,
         shouldAskForAccessCode: Bool,
         completion: @escaping CompletionResult<Void>
     ) {
+        if let card = environment.card, card.firmwareVersion < .v8 {
+            establishLegacyEncryptionIfNeeded(encryptionMode: encryptionMode, completion: completion)
+            return
+        }
+
         Log.session("Try establish encryption for type: \(cardSessionEncryption)")
 
-        if cardSessionEncryption == .none {
+        if cardSessionEncryption == .none, encryptionMode == .none {
             Log.session("Encryption is not needed for this command")
             completion(.success(()))
             return
@@ -586,111 +620,122 @@ public class CardSession {
             return
         }
 
-        guard let card = environment.card else {
+        guard environment.card != nil else {
             Log.session("Encryption can not be established because card is not read")
             completion(.failure(.missingPreflightRead))
             return
         }
 
-        if card.firmwareVersion < .v8 {
-            establishLegacyEncryption(completion)
-        } else {
-            let needsAuthorizationWithAccessCode = checkIfAuthorizationWithAccessCodeIsNeeded(
-                cardSessionEncryption: cardSessionEncryption,
-                shouldAskForAccessCode: shouldAskForAccessCode
-            )
-            // Request Access Code as early as possible
-            if needsAuthorizationWithAccessCode, environment.accessCode.isDefault {
-                Log.session("Access code is needed, request early")
-                environment.accessCode = UserCode(.accessCode, value: nil)
-                pause()
-                DispatchQueue.main.async { [self] in
-                    requestUserCode(.accessCode, showWelcomeBackWarning: false) { [weak self] result in
-                        guard let self else {
-                            completion(.failure(.sessionInactive))
-                            return
-                        }
+        let needsAuthorizationWithAccessCode = checkIfAuthorizationWithAccessCodeIsNeeded(
+            cardSessionEncryption: cardSessionEncryption,
+            shouldAskForAccessCode: shouldAskForAccessCode
+        )
+        // Request Access Code as early as possible
+        if needsAuthorizationWithAccessCode, environment.accessCode.isDefault {
+            Log.session("Access code is needed, request early")
+            environment.accessCode = UserCode(.accessCode, value: nil)
+            pause()
+            DispatchQueue.main.async { [self] in
+                requestUserCode(.accessCode, showWelcomeBackWarning: false) { [weak self] result in
+                    guard let self else {
+                        completion(.failure(.sessionInactive))
+                        return
+                    }
 
-                        switch result {
-                        case .success:
-                            resume()
-                            establishEncryptionIfNeeded(
-                                cardSessionEncryption: cardSessionEncryption,
-                                shouldAskForAccessCode: shouldAskForAccessCode,
-                                completion: completion
-                            )
-                        case .failure(let error):
+                    switch result {
+                    case .success:
+                        resume()
+                        establishEncryptionIfNeeded(
+                            cardSessionEncryption: cardSessionEncryption,
+                            encryptionMode: encryptionMode,
+                            shouldAskForAccessCode: shouldAskForAccessCode,
+                            completion: completion
+                        )
+                    case .failure(let error):
+                        completion(.failure(error))
+                    }
+                }
+            }
+
+            return
+        }
+
+        establishSecureChannel { [weak self] result in
+            guard let self else {
+                completion(.failure(.sessionInactive))
+                return
+            }
+
+            switch result {
+            case .success:
+                guard let secureChannelSession = secureChannelSession else {
+                    Log.session("Secure channel session not found")
+                    completion(.failure(.needEncryption))
+                    return
+                }
+
+                Log.session("SecureChannel established successfully. Current access level is \(secureChannelSession.accessLevel)")
+
+                guard needsAuthorizationWithAccessCode || secureChannelSession.isElevationRequired(for: cardSessionEncryption) else {
+                    Log.session("Authorization with PIN is not needed")
+                    completion(.success(()))
+                    return
+                }
+
+                Log.session("Authorization with PIN is needed")
+                AuthorizeWithPINTask().run(in: self) { [self] authorizeResult in
+                    switch authorizeResult {
+                    case .success:
+                        // swiftformat:disable:next redundantSelf
+                        self.environment.userCodeFlow.analytics.logAcceptedAccessCode()
+                        // swiftformat:disable:next redundantSelf
+                        self.requestCardAccessTokensIfNeeded(completion: completion)
+                    case .failure(let error):
+                        switch error {
+                        case .accessCodeRequired:
+                            Log.session("Authorization was failed. Wrong pin. retrying.")
+                            // swiftformat:disable:next redundantSelf
+                            self.handleWrongUserCode(.accessCode) { [weak self] pinResult in
+                                guard let self else {
+                                    completion(.failure(.sessionInactive))
+                                    return
+                                }
+
+                                switch pinResult {
+                                case .success:
+                                    establishEncryptionIfNeeded(
+                                        cardSessionEncryption: cardSessionEncryption,
+                                        encryptionMode: encryptionMode,
+                                        shouldAskForAccessCode: shouldAskForAccessCode,
+                                        completion: completion
+                                    )
+                                case .failure(let error):
+                                    completion(.failure(error))
+                                }
+                            }
+                        default:
+                            Log.session("Authorization was failed with error: \(error)")
                             completion(.failure(error))
                         }
                     }
                 }
-
-                return
-            }
-
-            establishSecureChannel { [weak self] result in
-                guard let self else {
-                    completion(.failure(.sessionInactive))
-                    return
-                }
-
-                switch result {
-                case .success:
-                    guard let secureChannelSession = secureChannelSession else {
-                        Log.session("Secure channel session not found")
-                        completion(.failure(.needEncryption))
-                        return
-                    }
-
-                    Log.session("SecureChannel established successfully. Current access level is \(secureChannelSession.accessLevel)")
-
-                    guard needsAuthorizationWithAccessCode || secureChannelSession.isElevationRequired(for: cardSessionEncryption) else {
-                        Log.session("Authorization with PIN is not needed")
-                        completion(.success(()))
-                        return
-                    }
-
-                    Log.session("Authorization with PIN is needed")
-                    AuthorizeWithPINTask().run(in: self) { [self] authorizeResult in
-                        switch authorizeResult {
-                        case .success:
-                            // swiftformat:disable:next redundantSelf
-                            self.environment.userCodeFlow.analytics.logAcceptedAccessCode()
-                            // swiftformat:disable:next redundantSelf
-                            self.requestCardAccessTokensIfNeeded(completion: completion)
-                        case .failure(let error):
-                            switch error {
-                            case .accessCodeRequired:
-                                Log.session("Authorization was failed. Wrong pin. retrying.")
-                                // swiftformat:disable:next redundantSelf
-                                self.handleWrongUserCode(.accessCode) { [weak self] pinResult in
-                                    guard let self else {
-                                        completion(.failure(.sessionInactive))
-                                        return
-                                    }
-
-                                    switch pinResult {
-                                    case .success:
-                                        establishEncryptionIfNeeded(
-                                            cardSessionEncryption: cardSessionEncryption,
-                                            shouldAskForAccessCode: shouldAskForAccessCode,
-                                            completion: completion
-                                        )
-                                    case .failure(let error):
-                                        completion(.failure(error))
-                                    }
-                                }
-                            default:
-                                Log.session("Authorization was failed with error: \(error)")
-                                completion(.failure(error))
-                            }
-                        }
-                    }
-                case .failure(let error):
-                    completion(.failure(error))
-                }
+            case .failure(let error):
+                completion(.failure(error))
             }
         }
+    }
+
+    private func establishLegacyEncryptionIfNeeded(encryptionMode: EncryptionMode, completion: @escaping CompletionResult<Void>) {
+        Log.session("Try establish legacy encryption, session mode: \(environment.encryptionMode), command mode: \(encryptionMode)")
+
+        guard encryptionMode != .none else {
+            Log.session("Encryption is not needed for this command")
+            completion(.success(()))
+            return
+        }
+
+        elevateLegacyEncryption(to: encryptionMode)
+        establishLegacyEncryption(completion)
     }
 
     private func establishLegacyEncryption(_ completion: @escaping CompletionResult<Void>) {

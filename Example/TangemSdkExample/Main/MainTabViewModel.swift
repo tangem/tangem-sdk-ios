@@ -19,6 +19,12 @@ class MainTabViewModel: ObservableObject {
     @Published var curve: EllipticCurve = .secp256k1
     @Published var mnemonicString: String = ""
     @Published var passphrase: String = ""
+    @Published var multiWalletCurves: [EllipticCurve] = []
+
+    var multiWalletCurveOptions: [EllipticCurve] {
+        card?.supportedCurves ?? []
+    }
+
     @Published var derivationPath: String = ""
     @Published var signHashesCount: String = "15"
     @Published var attestationMode: AttestationTask.Mode = .normal
@@ -26,6 +32,7 @@ class MainTabViewModel: ObservableObject {
     @Published var codePageCount: String = "5"
     @Published var json: String = ""
     @Published var personalizationConfig: String = ""
+    @Published var personalizationConfigV8: String = ""
     @Published var isUserCodeRecoveryAllowed: Bool = false
     @Published var isPinRequired: Bool = false
     @Published var isNDEFDisabled: Bool = false
@@ -128,8 +135,8 @@ class MainTabViewModel: ObservableObject {
                         personalizationConfig = Self.personalizeConfigTemplate
                     }
                 case .personalizeV8:
-                    if personalizationConfig.isEmpty {
-                        personalizationConfig = Self.personalizeConfigTemplateV8
+                    if personalizationConfigV8.isEmpty {
+                        personalizationConfigV8 = Self.personalizeConfigTemplateV8
                     }
                 default:
                     break
@@ -215,8 +222,10 @@ extension MainTabViewModel {
             switch method {
             case .jsonrpc:
                 return json
-            case .personalize, .personalizeV8:
+            case .personalize:
                 return personalizationConfig
+            case .personalizeV8:
+                return personalizationConfigV8
             default: return ""
             }
         }
@@ -225,8 +234,10 @@ extension MainTabViewModel {
             switch method {
             case .jsonrpc:
                 json = newValue
-            case .personalize, .personalizeV8:
+            case .personalize:
                 personalizationConfig = newValue
+            case .personalizeV8:
+                personalizationConfigV8 = newValue
             default: break
             }
         }
@@ -247,7 +258,7 @@ extension MainTabViewModel {
         case .personalize:
             personalizationConfig = Self.personalizeConfigTemplate
         case .personalizeV8:
-            personalizationConfig = Self.personalizeConfigTemplateV8
+            personalizationConfigV8 = Self.personalizeConfigTemplateV8
         default: break
         }
     }
@@ -261,6 +272,7 @@ extension MainTabViewModel {
             if case .success(let card) = result {
                 self.card = card
                 self.curve = card.supportedCurves[0]
+                self.multiWalletCurves = []
                 self.loadArtworks(for: card)
             }
 
@@ -455,6 +467,39 @@ extension MainTabViewModel {
             passphrase: passphrase,
             completion: handleCompletion
         )
+    }
+
+    func createMultiWallet() {
+        guard let cardId = card?.cardId else {
+            complete(with: "Scan card to retrieve cardId")
+            return
+        }
+
+        let task = CreateMultiWalletTask(curves: multiWalletCurves)
+        configuredSdk.startSession(with: task, cardId: cardId, completion: handleCompletion)
+    }
+
+    func importMultiWallet() {
+        guard let cardId = card?.cardId else {
+            complete(with: "Scan card to retrieve cardId")
+            return
+        }
+
+        do {
+            let mnemonic = try Mnemonic(with: mnemonicString)
+            let task = CreateMultiWalletTask(curves: multiWalletCurves, mnemonic: mnemonic, passphrase: passphrase)
+            configuredSdk.startSession(with: task, cardId: cardId, completion: handleCompletion)
+        } catch {
+            complete(with: error)
+        }
+    }
+
+    func toggleMultiWalletCurve(_ curve: EllipticCurve) {
+        if let index = multiWalletCurves.firstIndex(of: curve) {
+            multiWalletCurves.remove(at: index)
+        } else {
+            multiWalletCurves.append(curve)
+        }
     }
 
     func createMasterSecret() {
@@ -885,7 +930,13 @@ extension MainTabViewModel {
 
 extension MainTabViewModel {
     private func pastePersonalizationConfig() {
-        if let string = UIPasteboard.general.string {
+        guard let string = UIPasteboard.general.string else {
+            return
+        }
+
+        if method == .personalizeV8 {
+            personalizationConfigV8 = string
+        } else {
             personalizationConfig = string
         }
     }
@@ -913,7 +964,7 @@ extension MainTabViewModel {
 
     func personalizeV8() {
         do {
-            guard let configData = personalizationConfig.data(using: .utf8) else {
+            guard let configData = personalizationConfigV8.data(using: .utf8) else {
                 throw TangemSdkError.decodingFailed("Failed to convert config to data")
             }
 
@@ -950,7 +1001,9 @@ extension MainTabViewModel {
         case setPasscode
         case resetUserCodes
         case createWallet
+        case createMultiWallet
         case importWallet
+        case importMultiWallet
         case purgeWallet
         case createMasterSecret
         case importMasterSecret
@@ -1000,7 +1053,9 @@ extension MainTabViewModel {
         case .signHash: runWithWallet(signHash, walletIndex)
         case .signHashes: runWithWallet(signHashes, walletIndex)
         case .createWallet: createWallet()
+        case .createMultiWallet: createMultiWallet()
         case .importWallet: importWallet()
+        case .importMultiWallet: importMultiWallet()
         case .purgeWallet: runWithWallet(purgeWallet, walletIndex)
         case .createMasterSecret: createMasterSecret()
         case .importMasterSecret: importMasterSecret()

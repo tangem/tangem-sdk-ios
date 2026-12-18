@@ -205,11 +205,54 @@ extension Command {
         }
     }
 
+    private func requiredLegacyEncryptionMode(in environment: SessionEnvironment) -> EncryptionMode {
+        guard !isSecureChannelHandshakeCommand,
+              isLegacyEncryptionLost(in: environment),
+              environment.encryptionMode.isStronger(than: encryptionMode) else {
+            return encryptionMode
+        }
+
+        return environment.encryptionMode
+    }
+
+    private func isMissingLegacyEncryption(_ encryptionMode: EncryptionMode, in environment: SessionEnvironment) -> Bool {
+        guard encryptionMode != .none,
+              let card = environment.card,
+              card.firmwareVersion < .v8 else {
+            return false
+        }
+
+        return environment.encryptionKey == nil
+            || encryptionMode.isStronger(than: environment.encryptionMode)
+    }
+
+    private func isLegacyEncryptionLost(in environment: SessionEnvironment) -> Bool {
+        guard let card = environment.card, card.firmwareVersion < .v8 else {
+            return false
+        }
+
+        return environment.encryptionKey == nil
+            && environment.encryptionMode.isStronger(than: .none)
+    }
+
     private func transceive(apdu: CommandApdu, in session: CardSession, completion: @escaping CompletionResult<ResponseApdu>) {
-        session.establishEncryptionIfNeeded(cardSessionEncryption: cardSessionEncryption, shouldAskForAccessCode: shouldAskForAccessCode) { encryptionResult in
+        let encryptionMode = requiredLegacyEncryptionMode(in: session.environment)
+
+        session.establishEncryptionIfNeeded(
+            cardSessionEncryption: cardSessionEncryption,
+            encryptionMode: encryptionMode,
+            shouldAskForAccessCode: shouldAskForAccessCode
+        ) { encryptionResult in
             switch encryptionResult {
             case .success:
                 Log.session("Encryption established successfully")
+
+                if self.isMissingLegacyEncryption(encryptionMode, in: session.environment) {
+                    Log.session("The encryption was lost with the tag, re-establish it before sending the command")
+                    self.transceive(apdu: apdu, in: session, completion: completion)
+                    return
+                }
+
                 session.send(apdu: apdu) { result in
                     switch result {
                     case .success(let responseApdu):
@@ -247,17 +290,21 @@ extension Command {
                                 completion(.failure(TangemSdkError.deserializeApduFailed))
                             }
                         case .needEncryption:
+                            if !self.isSecureChannelHandshakeCommand, self.isLegacyEncryptionLost(in: session.environment) {
+                                Log.session("Re-establish the encryption lost with the tag and resend the command")
+                                self.transceive(apdu: apdu, in: session, completion: completion)
+                                return
+                            }
+
                             switch session.environment.encryptionMode {
                             case .none:
-                                Log.session("Try change to fast encryption")
-                                session.environment.encryptionKey = nil
-                                session.environment.encryptionMode = .fast
+                                session.elevateLegacyEncryption(to: .fast)
                             case .fast:
-                                Log.session("Try change to strong encryption")
-                                session.environment.encryptionKey = nil
-                                session.environment.encryptionMode = .strong
+                                session.elevateLegacyEncryption(to: .strong)
                             case .strong:
-                                break
+                                Log.session("The card rejected strong encryption")
+                                completion(.failure(TangemSdkError.needEncryption))
+                                return
                             case .ccmWithSecurityDelay, .ccmWithAccessToken, .ccmWithAsymmetricKeys:
                                 // Should not happen
                                 completion(.failure(TangemSdkError.needEncryption))
@@ -273,6 +320,10 @@ extension Command {
                             session.secureChannelSession?.incrementPacketCounter()
                             completion(.failure(responseApdu.statusWord.toTangemSdkError() ?? .unknownError))
                         }
+                    // Not a card response: send() refused to resend the command without the key lost with the tag
+                    case .failure(.needEncryption) where self.isLegacyEncryptionLost(in: session.environment):
+                        Log.session("Re-establish the encryption lost with the tag and resend the command")
+                        self.transceive(apdu: apdu, in: session, completion: completion)
                     case .failure(let error):
                         completion(.failure(error))
                     }

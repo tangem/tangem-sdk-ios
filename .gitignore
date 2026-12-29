@@ -43,3 +43,6 @@ CLAUDE.local.md
 
 # Misc
 report.xml
+
+# Python
+__pycache__/

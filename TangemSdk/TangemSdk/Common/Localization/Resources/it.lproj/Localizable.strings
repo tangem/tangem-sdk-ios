@@ -94,6 +94,7 @@
 "reset_codes_success_message" = "Code was reset successfully";
 "reset_codes_success_title" = "New Access Code is set";
 "reset_codes_unavailable_message" = "You’ve disabled the ability to recover the code for this device";
+"reset_codes_unavailable_recovery_disabled" = "You have disabled this option for your device";
 "reset_codes_unavailable_title" = "Code recovery is unavailable";
 "sign_multiple_chunks_part" = "Signing part %1$li of %2$li";
 "tangem_never_pregenerate_access_code_alert" = "Tangem never sells wallets along with the pre‑generated access code.";
